@@ -1,0 +1,1041 @@
+ECHO LEXICON
+Application Specification: Features, User Interface, Translation Logic, and Implementation
+Version: 1.3
+Status: Approved working specification
+Language: English
+Note: Any non-English strings shown in quotation marks in Section 4 are exact source filenames. They are preserved verbatim so the Bootstrap Agent can locate the existing files; they are not untranslated prose.
+
+======================================================================
+1. PURPOSE AND CONCEPT
+======================================================================
+
+Echo Lexicon is an offline application for Windows and Android. It converts
+text between a user-selected System Language, English, and the fictional
+languages of The Elder Scrolls V: Skyrim.
+
+The first fully implemented Focus Language is Dovahzul (the Dragon Language).
+The initial language selector contains four entries:
+- Dovahzul — implemented in the first application version;
+- Falmer — in development, shown with the status "Soon";
+- Daedric — in development, shown with the status "Soon";
+- Dwemer — in development, shown with the status "Soon".
+
+Falmer, Daedric, and Dwemer are not installable language packs. They do not
+have ZIP archives. Their dictionaries, tables, and language logic will be
+implemented directly in future application updates. Do not show these
+languages as installed from ZIP files and do not offer ZIP installation for
+them.
+
+The application works locally. Internet access is not required for text
+conversion, dictionary lookup, transcription, or rune display. A network
+connection is used only when the user chooses to open a GitHub link or
+manually download a System Language ZIP archive.
+
+The visual concept is an ancient knowledge artifact: the Lexicon, Dwemer
+mechanisms, old books, and the atmosphere of Apocrypha. The interface should
+convey this style without sacrificing readability or usability.
+
+======================================================================
+2. TARGET PLATFORMS AND GENERAL TECHNICAL REQUIREMENTS
+======================================================================
+
+2.1. Platforms
+
+- Windows Desktop: use a strictly fixed window size. Users must not be able
+to resize the window through the mouse or standard window controls. Its
+proportions should be close to a phone screen. The exact width and height
+must be confirmed from the supplied mockups or explicitly approved before
+release.
+- Android: use a full-screen interface.
+- Share application logic and business logic between both platforms.
+- Keep platform-specific behavior (clipboard, file picker, external links,
+window sizing, and Android navigation) in a small platform layer.
+
+2.2. Technology
+
+The primary development stack is Flutter and Dart.
+
+2.3. Offline operation
+
+- All translation and conversion stages run locally.
+- Focus-language dictionaries and the tables required by them are bundled
+  with the application.
+- System Language archives are installed locally.
+- Do not use mandatory servers, cloud APIs, paid services, or online
+  translation services.
+- Do not make network requests during ordinary text entry or translation.
+- Open GitHub links only after an explicit user action.
+
+2.4. Modularity and simplicity
+
+The code must be modular, but not excessively abstract. Do not create extra
+layers, universal frameworks, complex event systems, background processes,
+or dependencies unless current functionality genuinely needs them.
+
+Priorities:
+- a simple, understandable project structure;
+- a small amount of maintainable code;
+- low runtime overhead and fast local processing;
+- straightforward maintenance and future expansion;
+- no duplicated data or conversion tables.
+
+======================================================================
+3. TERMS AND LANGUAGE SEPARATION
+======================================================================
+
+System Language — the language manually selected by the user in Settings.
+It determines the application UI language, the language in which the user
+enters text, and the language of the reverse-translation result.
+
+The default System Language is ALWAYS English. On first launch, the app must
+not detect the operating-system language or automatically suggest changing
+System Language. The user manually selects another language in Settings
+after installing its ZIP archive.
+
+Focus Language — the Skyrim language selected on the initial screen. Dovahzul
+is the only implemented Focus Language in the first version. Falmer, Daedric,
+and Dwemer are marked "Soon" and will be added in future application updates.
+
+English — the mandatory intermediate language in the conversion pipeline.
+
+Transcription — the Latin-letter transcription of the selected Focus Language.
+It is displayed in a separate editable text field.
+
+Runes — the visual representation of the transcription using PUA code points
+and a dedicated rune font.
+
+Language Archive — a System Language ZIP archive. It contains the UI
+localization and local data/tables needed to translate between the selected
+System Language and English in both directions.
+
+Focus-language data — the dictionary, rules, transcription tables, rune
+mappings, and required resources for a Focus Language. These are bundled
+inside the application and are not installed through System Language ZIPs.
+
+======================================================================
+4. EXISTING PROJECT FILES IN C:\Echo_Lexicon
+======================================================================
+
+The following files already exist in the project root. The Bootstrap Agent
+must verify their presence, then place working copies in the appropriate
+project directories without deleting or overwriting the originals unless
+the user explicitly authorizes it.
+
+4.1. Dovahzul source dictionary
+
+- dovahzul-print-dictionary-4th-edition.pdf
+
+This PDF is the primary source for Dovahzul dictionary entries and the
+Dragon Alphabet table. Prepare local application data from it. The PDF itself
+must not be required at runtime.
+
+4.2. Application specification
+
+- Echo Lexicon.txt
+
+This is the main approved description of the application's purpose, screens,
+mechanics, and implementation requirements. Keep the file in the project
+root and place a working copy in docs/requirements/ when appropriate.
+
+4.3. Icon archive
+
+- Skyrim_Lexicon_Icons_Windows_Android… (ZIP archive; determine its exact
+  filename from the actual file in the project directory).
+
+The supplied archive is expected to contain:
+- Skyrim_Lexicon.ico — Windows icon;
+- Skyrim_Lexicon_Android_512.png — Android icon;
+- Skyrim_Lexicon_Adaptive_Foreground.png — Android adaptive icon foreground;
+- Skyrim_Lexicon_Master_1024.png — source artwork;
+- README.txt — resource notes, if present.
+
+Inspect the ZIP contents and its README rather than relying on filenames
+alone.
+
+4.4. Visual references
+
+Four separate image files are already in the project root:
+- Главное окно приложения.png
+- Главное окно с открытым окном настроек.png
+- Окно перевода на язык фокуса.jpg
+- Окно перевода с языка фокуса.png
+
+These are independent reference images. Do not require an additional
+Echo_Lexicon.zip archive. Place working copies in assets/references/ while
+preserving the original filenames and image quality.
+
+4.5. Preserve original files
+
+All listed source files must remain accessible in C:\Echo_Lexicon unless the
+user explicitly authorizes moving them. Create working copies in the
+appropriate project directories. Do not delete the source ZIP, PDF, or mockup
+images after extracting or copying them.
+
+======================================================================
+5. PDF REVIEW AND DOVAHZUL DATA PREPARATION
+======================================================================
+
+5.1. Dictionary
+
+Review dovahzul-print-dictionary-4th-edition.pdf and extract the dictionary
+data required by the local engine. Preserve source-entry structure when it
+affects meaning or ambiguity. Where practical, retain source attribution and
+the PDF page number for each entry.
+
+Do not invent missing words, meanings, grammatical rules, suffixes, or forms.
+If a claim cannot be verified from the available source, do not present it
+as established fact.
+
+The prepared Dovahzul dictionary must be bundled with the application, for
+example under assets/data/dovahzul/. It must not be downloaded at runtime or
+placed in System Language ZIP archives.
+
+5.2. Dragon Alphabet
+
+Page 6 by the PDF's printed page numbering contains a table of 34 Dragon
+runes with their transliterations and typical pronunciations. Use this table
+as the primary source for the rune inventory and Latin transliterations.
+
+The PDF also embeds a Dragon Alphabet (Thuum) font. Inspect the font's actual
+glyph/cmap mapping and how it can be extracted from the PDF.
+
+Important: the PDF provides the 34 rune glyphs and their transliterations,
+but it does not provide a ready-made PUA code-point map for this application.
+Do not claim that U+E000 and subsequent values are taken directly from the
+PDF. The PDF is the reference for the runes and their transliterations; the
+application assigns PUA code points as a technical representation.
+
+5.3. Proposed PUA map
+
+For the first implementation, propose 34 consecutive BMP Private Use Area
+code points, U+E000 through U+E021 inclusive, in the same order as the
+Rune/Transliteration table in the PDF. This is an Echo Lexicon assignment,
+not a code-point sequence specified by the PDF. Use the PDF's actual rune
+specimens, rune labels, and transliterations as the reference; do not replace
+them with a generic or unrelated PUA example. Verify the proposed mapping
+against the embedded font and the chosen rendering approach before final
+approval.
+Do not change a published mapping without versioning it.
+
+Proposed mapping:
+
+PUA       PDF rune label   Transliteration
+U+E000    A               a
+U+E001    1               aa
+U+E002    4               ah
+U+E003    B               b
+U+E004    D               d
+U+E005    E               e
+U+E006    2               ei
+U+E007    9               ey
+U+E008    F               f
+U+E009    G               g
+U+E00A    H               h
+U+E00B    I               i
+U+E00C    3               ii
+U+E00D    7               ir
+U+E00E    J               j
+U+E00F    K               k
+U+E010    L               l
+U+E011    M               m
+U+E012    N               n
+U+E013    O               o
+U+E014    8               oo
+U+E015    P               p
+U+E016    Q               q
+U+E017    R               r
+U+E018    S               s
+U+E019    T               t
+U+E01A    U               u
+U+E01B    5               uu or u'u
+U+E01C    6               ur
+U+E01D    V               v
+U+E01E    W               w
+U+E01F    X               x
+U+E020    Y               y
+U+E021    Z               z
+
+The `uu` and `u'u` forms map to the same rune according to the PDF table.
+Store the PUA map in one central application component and use the same
+mapping for encoding and decoding.
+
+If the embedded font's actual character map or its usage terms do not allow
+safe inclusion in the application, do not replace it with an arbitrary
+font. Briefly report the blocker and ask for a decision. Do not modify or
+redistribute a font until its usage rights have been checked.
+
+======================================================================
+6. CONVERSION PIPELINES
+======================================================================
+
+6.1. Forward translation: System Language to Focus Language
+
+Full pipeline:
+
+System Language
+      |
+      v
+Local System Language -> English conversion (unless System Language is
+English; for another language, its ZIP archive must be installed)
+      |
+      v
+English
+      |
+      v
+Dovahzul
+      |
+      v
+Dovahzul Transcription (Latin letters)
+      |
+      v
+PUA encoding
+      |
+      v
+Dovahzul Runes (rendered with the rune font)
+
+Rules:
+1. System Language is English on first launch.
+2. If System Language is English, the first stage passes the text through
+   unchanged.
+3. A non-English System Language requires its corresponding ZIP archive.
+4. The installed archive locally converts the entered text to English.
+5. The English text is passed to the built-in engine for the current
+   Focus Language.
+6. In the first version, the only implemented Focus Language engine is
+   Dovahzul.
+7. The Dovahzul result is first represented as Latin transcription and then
+   rendered as runes through PUA and the dedicated font.
+8. Result fields update dynamically.
+
+6.2. Reverse translation: Focus Language to System Language
+
+Full pipeline:
+
+Dovahzul Transcription or PUA Runes
+      |
+      v
+Input recognition; convert PUA to transcription when required
+      |
+      v
+Dovahzul -> English
+      |
+      v
+Local English -> System Language conversion (unless System Language is
+English; for another language, its ZIP archive must be installed)
+      |
+      v
+Result in System Language
+
+Rules:
+1. The user can enter Latin transcription or paste PUA characters.
+2. PUA characters in the input field are displayed with the rune font.
+3. PUA is converted to the corresponding transcription units.
+4. The Dovahzul engine returns an English result.
+5. If System Language is English, skip the final conversion stage.
+6. Otherwise, use the installed System Language archive.
+
+6.3. Keep pipeline stages independent
+
+Each stage must remain a separate logical component, but do not create an
+unnecessarily complex universal pipeline framework. A small number of
+modular functions with clear inputs and outputs is sufficient.
+
+======================================================================
+7. TRANSLATION AND EDITING RULES
+======================================================================
+
+7.1. One translation mode
+
+The application always uses Full Dictionary: all prepared and available
+Dovahzul dictionary material. There are no other translation modes.
+
+Do not create Canon only, Experimental, or other mode selectors in the UI
+or Settings.
+
+7.2. Ambiguous meanings
+
+If a word has several possible meanings or dictionary matches, use the most
+well-supported option in the main result, based on available dictionary
+information and context where context is genuinely supported by the rules.
+Do not choose randomly or invent grammatical constructions. If no option
+can be selected on a defensible basis, show the unknown-element marker.
+
+7.3. Unknown words and symbols
+
+Use the placeholder:
+
+□
+
+An unknown word, unsupported symbol, or unresolved conversion error must
+be represented by `□`. Do not replace an unknown word with another word
+that merely looks or sounds similar, or has a similar meaning, unless a
+confirmed rule supports that conversion.
+
+Preserve punctuation and spaces wherever possible. When replacing an
+unknown word, preserve surrounding punctuation and separators.
+
+7.4. Transcription and rune processing
+
+- Use the mapping from Section 5 to convert transcription to runes.
+- Recognize valid multi-character transliterations before single letters.
+  Examples: `aa`, `ah`, `ei`, `ey`, `ii`, `ir`, `oo`, `uu`, `u'u`, `ur`.
+- `uu` and `u'u` represent the same rune.
+- Preserve punctuation, spaces, and line breaks.
+- Replace unknown sequences with `□`.
+- Do not silently transliterate Cyrillic or another non-Latin script into
+  Latin characters.
+
+7.5. Editing the Transcription block
+
+Block 2 on the forward-translation page is an editable field, not a
+read-only result.
+
+- When Source Text (Block 1) changes, run the translation pipeline again
+  and automatically populate Block 2.
+- The user can manually edit the generated transcription in Block 2.
+- After a manual edit, Block 3 (Runes) updates immediately from the current
+  contents of Block 2.
+- Editing the transcription must not translate text back into Block 1.
+- When Source Text changes again, regenerate Block 2 from the current
+  contents of Block 1.
+- Block 2 accepts Latin transcription. If the source is non-empty but no
+  transcription is available, or if the user enters non-Latin text in
+  Block 2, the corresponding rune result must display `□`.
+- Unsupported letters or sequences must not be rendered as arbitrary runes.
+
+7.6. Dynamic updates
+
+Forward and reverse translation update as the user types. A short debounce
+may be used to reduce redundant processing, but a separate button must not
+be required for each conversion.
+
+Avoid expensive processing on every intermediate keystroke when rapid
+successive edits can safely be coalesced.
+
+======================================================================
+8. USER INTERFACE
+======================================================================
+
+8.1. General visual style
+
+Use the four individual images in the project root as the primary visual
+references. The style draws on Skyrim, Apocrypha, ancient books, and Dwemer
+mechanisms.
+
+Palette:
+- dark graphite and near-black;
+- muted bronze;
+- restrained golden accents;
+- subdued gray-brown parchment tones;
+- minimal glow effects.
+
+Avoid neon colors, excessively bright blue, thick high-contrast borders,
+excessive ornament, and distracting animations.
+
+8.2. Main screen — Focus Language selection
+
+At startup, show four consecutive brick-like buttons:
+1. Dovahzul;
+2. Falmer;
+3. Daedric;
+4. Dwemer.
+
+Dovahzul is selectable. The other three languages are marked as in
+development with the label `Soon`. They must not look like installed ZIP
+language packs and must not offer ZIP installation.
+
+When Dovahzul is selected, play an animation of a book opening or a sheet
+being placed on a table, then show the translation screen.
+
+Central composition:
+- the word `Echo` arched above the cube;
+- a central cube resembling the Lexicon;
+- a dark Dwemer pedestal;
+- the word `LEXICON` beneath the cube on the pedestal;
+- the pedestal visually extending toward the bottom of the window and
+  connecting with the language buttons.
+
+Implement the actual interactive interface with Flutter widgets and assets.
+Do not use a single screenshot as the interactive UI.
+
+8.3. Switching between translation pages
+
+At the top of the translation screen, place two flat oval indicators. One
+indicator is filled to show the active page:
+- Translate to Focus Language;
+- Translate from Focus Language.
+
+Recognize swipe gestures only in the upper area of the screen. The main text
+fields must retain their normal selection, paste, and scrolling gestures.
+
+Switching pages uses a smooth horizontal transition, and the oval indicators
+change state. On Windows, support an equivalent mouse interaction, such as
+clicking the relevant indicator or dragging in the upper area.
+
+8.4. Page: Translate to Focus Language
+
+The page contains three consecutive text blocks.
+
+Block 1 — Source Text:
+- editable field;
+- accepts text in the selected System Language;
+- automatically runs System Language -> English -> Dovahzul;
+- source text can be copied.
+
+Block 2 — Transcription:
+- displays the Latin transcription of Dovahzul;
+- is editable;
+- the user can copy and change the text;
+- manual edits immediately update the rune block;
+- if no transcription is available for non-empty source text, or if the
+  user enters non-Latin text, the rune result displays `□`.
+
+Block 3 — Runes:
+- displays PUA characters using the dedicated rune font;
+- updates when Block 2 changes;
+- the PUA text can be copied;
+- do not promise that these symbols will display as runes in external apps
+  without a compatible font.
+
+8.5. Page: Translate from Focus Language
+
+The page contains two blocks.
+
+Block 1 — Focus Language Input:
+- accepts Latin Dovahzul transcription;
+- accepts pasted PUA code points;
+- displays PUA characters as runes inside the app;
+- the input text can be edited and copied;
+- if the input contains non-Latin text that is not recognized PUA, the
+  corresponding result element is `□`.
+
+Block 2 — Translation Result:
+- displays the English result, then System Language if the corresponding
+  archive is installed;
+- updates dynamically;
+- allows the result to be copied.
+
+8.6. Settings panel
+
+The gear icon is in the upper-right corner and visually protrudes slightly
+beyond the edge of the main window.
+
+The panel slides in from right to left and occupies approximately three
+quarters of the window width. Part of the main window remains visible behind
+it. Use a dark Apocrypha-inspired style and a smooth, unobtrusive animation.
+
+Settings sections must appear in this exact order:
+1. Select interface language (System Language).
+2. Link to download a language archive — opens the GitHub ZIP directory in
+   the external browser.
+3. Install a language archive — the user selects a downloaded ZIP through
+   the system file picker.
+4. Remove a language archive — select and remove an installed package.
+5. About the application.
+6. At the very bottom, a link to the Git repository.
+
+Do not add unrelated settings without approval. Focus Language status and
+System Language ZIP packages are separate concepts.
+
+8.7. First launch
+
+On first launch:
+- System Language is English;
+- the operating-system language is not detected for automatic selection;
+- show an informational notice explaining that other UI/input languages
+  can be installed manually;
+- include a link to the GitHub language archive directory;
+- do not ask the user to select an automatically detected language;
+- after closing the notice, the user continues in English.
+
+Show this notice once and save the fact that it has been dismissed.
+
+======================================================================
+9. SYSTEM LANGUAGE AND ZIP ARCHIVES
+======================================================================
+
+9.1. Purpose of ZIP archives
+
+A ZIP archive adds one System Language. It contains:
+- application UI localization;
+- local data and tables for System Language -> English;
+- local data and tables for English -> System Language;
+- manifest.json with package and compatibility information.
+
+All operations run locally. An archive must not contain a required online
+service or executable code that the application launches.
+
+9.2. Data bundled with the application
+
+The following data must be part of the application and must not be installed
+through ZIP archives:
+- Dovahzul dictionary;
+- Dovahzul rules and tables supported by the source;
+- the 34-rune table and transcription mappings;
+- the Echo Lexicon PUA map;
+- the rune font or prepared rendering resource, if its license permits
+  inclusion and distribution;
+- the built-in English UI localization;
+- the Focus Language engine logic.
+
+In future versions, Falmer, Daedric, and Dwemer data will also be delivered
+as application updates.
+
+9.3. Data excluded from ZIP archives
+
+Do not put the following in System Language ZIP archives:
+- Dovahzul, Falmer, Daedric, or Dwemer dictionaries;
+- rune and PUA tables;
+- Skyrim-language fonts;
+- application icons;
+- Flutter source code or executable code;
+- data for other System Languages.
+
+9.4. language_packs/ directory
+
+The repository directory `language_packs/` contains only System Language
+ZIP archives. Do not place unpacked files, README files, separate
+manifest.json files, images, PDFs, fonts, or Focus Language data there.
+
+Archive directory:
+https://github.com/ZoldiCk1n/Echo-Lexicon/tree/main/language_packs
+
+Application repository:
+https://github.com/ZoldiCk1n/Echo-Lexicon/tree/main
+
+9.5. Manual installation workflow
+
+1. The user opens the `language_packs/` link from the app.
+2. The user manually downloads the ZIP for the desired System Language in
+   the browser.
+3. The user returns to the app.
+4. The user opens "Install Language Archive".
+5. The user selects the ZIP in the system file picker.
+6. The app validates the archive structure, manifest, version, required
+   data, and integrity.
+7. If validation succeeds, the app installs the package in its private
+   local storage.
+8. The language becomes available in the System Language selector.
+9. The user manually selects it in Settings.
+
+The app does not download archives automatically and does not select a
+language on the user's behalf.
+
+9.6. Language selection and missing archives
+
+English is always available because it is bundled with the application.
+A non-English language appears in the System Language selector only after
+its ZIP archive has been installed successfully.
+
+If an archive is removed while its language is active, safely switch to
+English only after user confirmation, or first ask the user to select
+another installed language. Never leave the app configured to use a language
+whose package is unavailable.
+
+9.7. Archive format
+
+Each archive contains manifest.json, UI localization, and two-way conversion
+data between the package language and English.
+
+The manifest must include at least:
+- unique language ID;
+- display name;
+- package version;
+- schema version;
+- minimum/maximum compatible application or engine version;
+- list of package files and their paths;
+- checksums or another integrity-validation mechanism;
+- license/source information where applicable.
+
+Validate archives before installation. Prevent path traversal, arbitrary
+file overwrites, and execution of package code. Do not extract package data
+over system directories or application binaries.
+
+The exact ZIP internal file layout can be finalized before the installer is
+implemented. Keep it simple and documented.
+
+======================================================================
+10. PUA, FONT, AND CLIPBOARD
+======================================================================
+
+10.1. Purpose
+
+PUA is the technical representation of rune characters for copying and
+pasting within Echo Lexicon. Inside the app, characters display as runes
+through the bundled compatible font.
+
+10.2. Rules
+
+- One rune maps to one PUA code point.
+- Store the map centrally.
+- Encoding and reverse decoding use the same table.
+- Duplicate PUA assignments are not allowed.
+- Document and version the mapping and code-point range.
+- Do not rely on arbitrary system fonts.
+- Punctuation, spaces, and line breaks remain ordinary Unicode characters.
+- An unknown rune is displayed as `□`.
+
+10.3. Copying
+
+Support copying:
+- source text;
+- transcription;
+- the PUA rune string;
+- the reverse-translation result.
+
+A PUA string can be pasted back into the app. Outside the app it may display
+as empty boxes if another application or device does not have a compatible
+font.
+
+10.4. Rune images
+
+Rune image generation, saving images, and sharing rune pictures are NOT
+part of the current version. Do not create a button, screen, service,
+dependency, or placeholder implementation for image generation.
+
+However, do not couple the internal rune representation to a specific UI
+widget in a way that would make a future separate image-export module
+impossible without rewriting the translation engine. No such module should
+be built now.
+
+======================================================================
+11. ARCHITECTURE AND PROJECT STRUCTURE
+======================================================================
+
+The architecture must be modular and serve real requirements. Do not create
+empty universal layers without a practical purpose.
+
+Recommended structure:
+
+C:\Echo_Lexicon\
+|
+|-- .opencode\
+|   |-- agents\
+|   |-- skills\
+|
+|-- assets\
+|   |-- data\
+|   |   |-- dovahzul\
+|   |-- fonts\
+|   |-- icons\
+|   |-- references\
+|
+|-- docs\
+|   |-- architecture\
+|   |-- requirements\
+|   |-- sources\
+|   |-- translation\
+|   |-- language-packs\
+|
+|-- language_packs\     (ZIP archives only)
+|
+|-- lib\
+|   |-- app\
+|   |-- core\
+|   |-- features\
+|   |   |-- home\
+|   |   |-- translation\
+|   |   |-- settings\
+|   |   |-- language_packs\
+|   |   |-- about\
+|   |-- translation_engine\
+|   |   |-- pipeline\
+|   |   |-- dictionary\
+|   |   |-- languages\
+|   |   |   |-- dovahzul\
+|   |   |-- transcription\
+|   |   |-- rune_codec\
+|   |-- localization\
+|   |-- storage\
+|   |-- platform\
+|
+|-- test\
+|   |-- critical\
+|
+|-- android\
+|-- windows\
+|-- AGENTS.md
+|-- README.md
+|-- analysis_options.yaml
+|-- opencode.jsonc
+|-- pubspec.yaml
+
+The original files already in the root must remain there. The Bootstrap
+Agent may copy them into working directories but must not delete the
+originals.
+
+11.1. Main application components
+
+- Presentation/UI: screens, fields, buttons, panels, and animations.
+- Translation Engine: text conversion independent of Flutter UI.
+- Dovahzul Data: bundled dictionary, tables, and source-supported rules.
+- Rune Codec: transcription <-> PUA.
+- Localization: UI strings and selected System Language.
+- Language Archive Manager: ZIP import, validation, installation, and removal.
+- Local Storage: settings, installed System Language, and local data.
+- Platform Services: clipboard, file picker, external links, and window setup.
+
+11.2. Focus Languages
+
+Provide a single clear integration point for Focus Language implementations.
+Dovahzul is connected in the first version. Falmer, Daedric, and Dwemer are
+added through application updates, not external ZIP files.
+
+Do not build large empty implementations for future languages now. A clear
+extension point that avoids rewriting the UI and shared engine is sufficient.
+
+11.3. Language archive directory
+
+The repository's `language_packs/` directory contains only System Language
+ZIP files. Unpacked resources and archive-format documentation belong
+elsewhere. Installed packages are stored in the application's private data
+folder, not in the repository working directory.
+
+======================================================================
+12. TESTING AND MINIMAL QUALITY CONTROL
+======================================================================
+
+Full test coverage is not required. Do not write a test for every function,
+widget, or possible state merely to achieve a coverage percentage. Do not
+create a large test infrastructure that increases code size, runtime, or
+token consumption.
+
+Keep a small set of checks for critical scenarios:
+
+1. One forward scenario:
+   English System Language -> Dovahzul -> Transcription -> PUA.
+2. One reverse scenario:
+   PUA/Transcription -> English.
+3. Verify punctuation preservation and unknown/non-Latin input handling via
+   `□`.
+4. Verify that manually editing Transcription updates the rune display.
+5. Verify that a valid ZIP installs and an obviously corrupted or
+   incompatible ZIP is rejected.
+
+Add tests only when they prevent a real regression in critical logic.
+Do not enforce a code-coverage percentage. Do not require snapshot tests for
+every screen.
+
+Before finishing a change, run only relevant checks: formatting,
+`flutter analyze`, selected critical tests, and a target-platform build when
+justified by the change. Do not run a lengthy full test suite after every
+minor edit.
+
+======================================================================
+13. OPENCODE: MAIN AGENT, SUBAGENTS, AND SKILLS
+======================================================================
+
+The project uses one main agent: Echo Coordinator. It is the only
+coordinator, receives user tasks, decides whether delegation is needed,
+launches subagents, and reviews their results.
+
+Subagents are not independent main agents. They do not plan the whole project
+and do not launch other subagents. They perform narrowly delegated tasks.
+
+Recommended subagents:
+- requirements-analyst — requirements and resource analysis;
+- flutter-ui — interface and animations;
+- translation-engine — dictionary, conversion pipeline, and transcription;
+- language-archive-engineer — System Language ZIPs and localization;
+- platform-engineer — Windows/Android and platform services;
+- qa-reviewer — concise review of changed functionality.
+
+The main agent launches only the subagents required for the current task.
+Do not start the entire team for every change.
+
+Skills are short project instructions loaded when needed. Recommended set:
+- flutter-dart;
+- flutter-ui;
+- dovahzul-dictionary;
+- unicode-pua-runes;
+- language-archives;
+- minimal-qa-git.
+
+Skills are stored under `.opencode/skills/<skill-id>/SKILL.md`.
+Agent profiles are stored under `.opencode/agents/`. Configure the main
+agent as OpenCode's default agent if the installed OpenCode version supports
+that setting. Verify the actual OpenCode configuration schema before
+writing configuration fields.
+
+======================================================================
+14. GIT AND REPOSITORY
+======================================================================
+
+Official repository:
+https://github.com/ZoldiCk1n/Echo-Lexicon/tree/main
+
+Git remote URL for local setup:
+https://github.com/ZoldiCk1n/Echo-Lexicon.git
+
+Default development branch: main, unless the remote repository indicates
+otherwise.
+
+Language archive directory:
+https://github.com/ZoldiCk1n/Echo-Lexicon/tree/main/language_packs
+
+Git must be connected to the existing C:\Echo_Lexicon folder. Do not create
+a second nested project directory. Before changing Git state, inspect the
+existing `.git`, `git status`, remotes, and local branch. If the repository
+has not been initialized, run `git init` in the current project folder and
+add the specified `origin` URL.
+
+Do not run `reset --hard`, `clean -fd`, force push, bulk deletion, overwrite
+local files with the remote branch, or push without explicit user approval.
+If the local content differs from GitHub, briefly explain the difference
+and ask how the user wants to reconcile it safely.
+
+======================================================================
+15. MINIMAL REPORTING AND TOKEN USAGE
+======================================================================
+
+Keep all reports short and factual. Do not repeat the specification, project
+history, or known requirements in every response.
+
+For a small task, report only:
+- what changed;
+- which files were affected;
+- which checks ran and their result;
+- whether a blocker or question remains.
+
+For a major milestone, add only a brief result summary and the next step.
+
+Subagent prompts should contain only the necessary context, allowed files,
+and acceptance criteria. Do not send the full specification to every agent
+when a relevant section is sufficient.
+
+Do not create long intermediate logs or reports in the documentation unless
+there is a practical need. Do not repeat check output already shown by a tool.
+
+======================================================================
+16. DEVELOPMENT PHASES
+======================================================================
+
+Phase 0 — Bootstrap and agreement:
+- inventory C:\Echo_Lexicon;
+- preserve and distribute existing resources;
+- connect Git;
+- prepare the Flutter scaffold;
+- create OpenCode configuration, one main agent, subagents, and Skills;
+- clarify only decisions that genuinely block implementation.
+
+Phase 1 — Minimal architecture:
+- Flutter application structure;
+- theme, local storage, and platform services;
+- bundled Dovahzul data and Rune Codec;
+- System Language archive schema.
+
+Phase 2 — User interface:
+- main Focus Language selection screen;
+- two translation pages;
+- editable Transcription field;
+- rune display;
+- Settings and first-launch notice.
+
+Phase 3 — Dovahzul Engine:
+- process the PDF source;
+- prepare the full dictionary;
+- implement forward and reverse lookup;
+- select the best-supported option;
+- handle unknown elements.
+
+Phase 4 — System Language archives:
+- ZIP format;
+- manual installation and removal;
+- UI localization;
+- local two-way conversion between System Language and English.
+
+Phase 5 — Integration and builds:
+- integrate modules;
+- run minimal critical checks;
+- build Windows and Android versions;
+- fix discovered issues.
+
+Phase 6 — Create Russian and German language archives AFTER the core
+application has been completed. The expected archive names and locale IDs
+are `ru-RU.zip` / `ru-RU` and `de-DE.zip` / `de-DE`:
+- use the finalized, working System Language ZIP format and manifest;
+- create a Russian (`ru`) archive and a German (`de`) archive;
+- include UI localization for each language;
+- include local conversion data for each language -> English and English
+  -> each language;
+- validate both archives with the application's own installer;
+- verify that each archive appears in the System Language selector only
+  after it has been installed;
+- keep the two ZIP files in `language_packs/` and ensure that this directory
+  contains ZIP archives only;
+- do not postpone completion of the core application until these two
+  archives are ready.
+
+The AI agents are responsible for creating the actual `ru-RU.zip` and
+`de-DE.zip` archives, including their complete package contents, after the
+application core and archive format are implemented.
+They must use the agreed local-data format, document the source and coverage
+of translation data, and report any vocabulary or translation limitations.
+Do not insert online translation APIs, executable code, or a hidden AI
+runtime into the ZIP files. The application itself remains offline. Do not
+claim full translation coverage if the included local data does not support
+it. Ask the user about any unresolved source/licensing or coverage decision
+that materially affects the archive contents.
+
+Do not move to the next phase if the previous phase leaves a core function
+broken or a critical architecture conflict unresolved.
+
+======================================================================
+17. FIRST-VERSION ACCEPTANCE CRITERIA
+======================================================================
+
+1. The application builds and launches on Windows and Android.
+2. Android uses full-screen mode.
+3. The Windows window has a fixed size.
+4. The main screen follows the supplied visual references.
+5. Dovahzul is the only implemented Focus Language.
+6. Falmer, Daedric, and Dwemer display `Soon` and are added only through
+   future application updates.
+7. System Language defaults to English and is selected manually.
+8. First launch shows a notice linking to the Git language archive directory.
+9. Forward pipeline works: System Language -> English -> Dovahzul ->
+   Transcription -> PUA/Runes.
+10. Reverse pipeline works: Transcription/PUA -> Dovahzul -> English ->
+    System Language.
+11. Transcription is editable manually; the rune display follows its current
+    contents.
+12. If transcription is absent or non-Latin input is entered, the related
+    rune result displays `□`.
+13. Punctuation and spaces are preserved; unknown elements use `□`.
+14. Full Dictionary is always used; there are no mode selectors.
+15. Dovahzul dictionary and rune tables are bundled with the app.
+16. ZIP archives contain only System Language localization and local
+    conversion data to/from English.
+17. `language_packs/` contains only System Language ZIP archives.
+18. The user manually downloads an archive from Git and installs it in-app.
+19. Copying source text, transcription, PUA, and reverse result works.
+20. Rune image generation is not part of the first version.
+21. The critical test set is small; full coverage is not required.
+22. Agent reports are concise.
+
+The Russian and German ZIP archives are a follow-up deliverable after the
+core application is complete, not a prerequisite for completing the core app.
+
+======================================================================
+18. FIRST ACTIONS FOR THE MAIN AGENT
+======================================================================
+
+Before implementation:
+1. Read this document and AGENTS.md.
+2. Check all source files in C:\Echo_Lexicon.
+3. Inspect the existing Flutter and Git setup without deleting anything.
+4. Verify the PUA map and font against the PDF; do not claim that PUA code
+   points are directly specified by the PDF.
+5. Compare the actual mockups with the screen requirements.
+6. Prepare a short list of questions that block implementation.
+7. After receiving answers, begin in small, reviewable stages.
+
+If a question does not affect data safety, architecture, or the visible
+result of the current phase, do not block progress. Choose a simple,
+reversible solution and mark it as temporary.
+
+KEY PRINCIPLE: Echo Lexicon is an offline application with a built-in
+Dovahzul engine, dictionary, and rune table. ZIP archives add only System
+Language support. Falmer, Daedric, and Dwemer arrive through application
+updates. Russian and German System Language ZIP archives are created by the
+AI agents only after the core application is complete.

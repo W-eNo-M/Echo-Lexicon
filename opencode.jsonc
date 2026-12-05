@@ -1,0 +1,31 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "echo-coordinator",
+  "permissions": [
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "git reset *", "effect": "ask" },
+    { "action": "shell", "resource": "git clean *", "effect": "ask" },
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+    { "action": "shell", "resource": "git checkout *", "effect": "ask" },
+    { "action": "shell", "resource": "git restore *", "effect": "ask" }
+  ],
+  "agents": {
+    "echo-coordinator": {
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "requirements-analyst", "effect": "allow" },
+        { "action": "subagent", "resource": "flutter-ui", "effect": "allow" },
+        { "action": "subagent", "resource": "translation-engine", "effect": "allow" },
+        { "action": "subagent", "resource": "language-archive-engineer", "effect": "allow" },
+        { "action": "subagent", "resource": "platform-engineer", "effect": "allow" },
+        { "action": "subagent", "resource": "qa-reviewer", "effect": "allow" }
+      ]
+    },
+    "requirements-analyst": { "permissions": [{ "action": "subagent", "resource": "*", "effect": "deny" }, { "action": "edit", "resource": "*", "effect": "deny" }] },
+    "flutter-ui": { "permissions": [{ "action": "subagent", "resource": "*", "effect": "deny" }] },
+    "translation-engine": { "permissions": [{ "action": "subagent", "resource": "*", "effect": "deny" }] },
+    "language-archive-engineer": { "permissions": [{ "action": "subagent", "resource": "*", "effect": "deny" }] },
+    "platform-engineer": { "permissions": [{ "action": "subagent", "resource": "*", "effect": "deny" }] },
+    "qa-reviewer": { "permissions": [{ "action": "subagent", "resource": "*", "effect": "deny" }, { "action": "edit", "resource": "*", "effect": "deny" }, { "action": "shell", "resource": "*", "effect": "deny" }] }
+  }
+}
