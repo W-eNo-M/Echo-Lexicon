@@ -1,0 +1,916 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'lexicon_services.dart';
+
+const _gold = Color(0xffae9463);
+const _paper = Color(0xffc6b99c);
+const _edge = Color(0xff695940);
+const _dark = Color(0xff11130f);
+
+class EchoLexiconApp extends StatelessWidget {
+  const EchoLexiconApp({super.key, required this.services});
+
+  final LexiconServices services;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: services.localized('appTitle', 'en-US').isEmpty
+        ? englishLabels['appTitle']!
+        : services.localized('appTitle', 'en-US'),
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData(
+      brightness: Brightness.dark,
+      scaffoldBackgroundColor: _dark,
+      colorScheme: const ColorScheme.dark(primary: _gold, surface: _dark),
+      textSelectionTheme: const TextSelectionThemeData(
+        cursorColor: _gold,
+        selectionColor: Color(0x667e704e),
+      ),
+    ),
+    home: LexiconHome(services: services),
+  );
+}
+
+class LexiconHome extends StatefulWidget {
+  const LexiconHome({super.key, required this.services});
+
+  final LexiconServices services;
+
+  @override
+  State<LexiconHome> createState() => _LexiconHomeState();
+}
+
+class _LexiconHomeState extends State<LexiconHome> {
+  final _source = TextEditingController();
+  final _transcription = TextEditingController();
+  final _reverse = TextEditingController();
+  String _runes = '';
+  String _result = '';
+  String _languageId = 'en-US';
+  List<SystemLanguage> _languages = [const SystemLanguage('en-US', 'English')];
+  bool _translated = false;
+  bool _settingsOpen = false;
+  int _page = 0;
+  int _sourceRevision = 0;
+  int _runeRevision = 0;
+  int _reverseRevision = 0;
+  double _drag = 0;
+
+  LexiconServices get _services => widget.services;
+
+  String _t(String key) {
+    final value = _services.localized(key, _languageId);
+    return value.isEmpty ? englishLabels[key] ?? key : value;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _source.addListener(_updateSource);
+    _transcription.addListener(_updateRunes);
+    _reverse.addListener(_updateReverse);
+    _initialize();
+  }
+
+  Future<void> _initialize() async {
+    try {
+      final languages = await _services.installedLanguages();
+      final selected = await _services.selectedLanguageId();
+      if (!mounted) return;
+      setState(() {
+        _languages = languages;
+        _languageId = languages.any((item) => item.id == selected)
+            ? selected
+            : 'en-US';
+      });
+      if (!await _services.isFirstRunNoticeDismissed() && mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _showFirstRunNotice();
+        });
+      }
+    } catch (error) {
+      _showError(error);
+    }
+  }
+
+  void _updateSource() async {
+    final revision = ++_sourceRevision;
+    final source = _source.text;
+    if (source.isEmpty) {
+      _transcription.text = '';
+      return;
+    }
+    try {
+      final text = await _services.translateForward(source, _languageId);
+      if (mounted && revision == _sourceRevision) {
+        _transcription.text = text;
+        if (text.isEmpty) setState(() => _runes = '□');
+      }
+    } catch (error) {
+      if (mounted && revision == _sourceRevision) {
+        _transcription.text = '';
+        setState(() => _runes = '□');
+        _showError(error);
+      }
+    }
+  }
+
+  void _updateRunes() async {
+    final revision = ++_runeRevision;
+    final text = _transcription.text;
+    if (text.isEmpty) {
+      setState(() => _runes = _source.text.isEmpty ? '' : '□');
+      return;
+    }
+    try {
+      final runes = await _services.encodeRunes(text);
+      if (mounted && revision == _runeRevision) setState(() => _runes = runes);
+    } catch (error) {
+      if (mounted && revision == _runeRevision) {
+        setState(() => _runes = '□');
+        _showError(error);
+      }
+    }
+  }
+
+  void _updateReverse() async {
+    final revision = ++_reverseRevision;
+    final input = _reverse.text;
+    if (input.isEmpty) {
+      setState(() => _result = '');
+      return;
+    }
+    try {
+      final text = await _services.translateReverse(input, _languageId);
+      if (mounted && revision == _reverseRevision) {
+        setState(() => _result = text);
+      }
+    } catch (error) {
+      if (mounted && revision == _reverseRevision) {
+        setState(() => _result = '□');
+        _showError(error);
+      }
+    }
+  }
+
+  void _showError(Object error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(error.toString()),
+        backgroundColor: const Color(0xff413126),
+      ),
+    );
+  }
+
+  Future<void> _runAction(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (error) {
+      _showError(error);
+    }
+  }
+
+  Future<void> _refreshLanguages() async {
+    final languages = await _services.installedLanguages();
+    final selected = await _services.selectedLanguageId();
+    if (mounted) {
+      setState(() {
+        _languages = languages;
+        _languageId = languages.any((item) => item.id == selected)
+            ? selected
+            : 'en-US';
+      });
+      _updateSource();
+      _updateReverse();
+    }
+  }
+
+  Future<void> _showFirstRunNotice() async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xff20211c),
+        title: Text(_t('welcome'), style: const TextStyle(color: _paper)),
+        content: Text(
+          _t('firstRunBody'),
+          style: const TextStyle(color: _paper),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => _runAction(_services.openArchiveDirectory),
+            child: Text(_t('languageArchives')),
+          ),
+          TextButton(
+            onPressed: () async {
+              try {
+                await _services.dismissFirstRunNotice();
+                if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+              } catch (error) {
+                _showError(error);
+              }
+            },
+            child: Text(_t('continue')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _setPage(int page) {
+    if (_page != page) setState(() => _page = page);
+  }
+
+  @override
+  void dispose() {
+    _source.dispose();
+    _transcription.dispose();
+    _reverse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final scale = (size.width / 720).clamp(0.44, 1.1);
+    return Scaffold(
+      body: Stack(
+        children: [
+          const Positioned.fill(child: _StoneBackdrop()),
+          SafeArea(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 460),
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: .94, end: 1).animate(animation),
+                  child: child,
+                ),
+              ),
+              child: KeyedSubtree(
+                key: ValueKey(_translated),
+                child: _translated
+                    ? _translationView(scale)
+                    : _selectorView(scale),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            right: 0,
+            child: SafeArea(
+              child: _settingsOpen
+                  ? const SizedBox.shrink()
+                  : IconButton(
+                      key: const Key('settingsButton'),
+                      tooltip: _t('settings'),
+                      icon: const Icon(Icons.settings_outlined, color: _paper),
+                      iconSize: 31 * scale,
+                      style: IconButton.styleFrom(
+                        backgroundColor: const Color(0xff302c22),
+                        side: const BorderSide(color: _edge),
+                        shape: const BeveledRectangleBorder(
+                          borderRadius: BorderRadius.only(
+                            bottomLeft: Radius.circular(15),
+                          ),
+                        ),
+                      ),
+                      onPressed: () => setState(() => _settingsOpen = true),
+                    ),
+            ),
+          ),
+          if (_settingsOpen)
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: () => setState(() => _settingsOpen = false),
+                child: Container(color: Colors.black54),
+              ),
+            ),
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOutCubic,
+            right: _settingsOpen ? 0 : -size.width * .78,
+            top: 0,
+            bottom: 0,
+            width: size.width * .78,
+            child: SafeArea(child: _settingsPanel(scale)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _selectorView(double scale) => LayoutBuilder(
+    builder: (context, constraints) => SingleChildScrollView(
+      child: SizedBox(
+        height: constraints.maxHeight < 650 ? 650 : constraints.maxHeight,
+        child: Column(
+          children: [
+            const Spacer(),
+            Transform.rotate(
+              angle: -.09,
+              child: Text(_t('echo'), style: _heading(67 * scale)),
+            ),
+            SizedBox(height: 20 * scale),
+            SizedBox(
+              width: 220 * scale,
+              height: 190 * scale,
+              child: CustomPaint(painter: _LexiconCubePainter()),
+            ),
+            Container(
+              width: double.infinity,
+              margin: EdgeInsets.symmetric(horizontal: 45 * scale),
+              padding: EdgeInsets.symmetric(vertical: 14 * scale),
+              decoration: _panelDecoration(),
+              alignment: Alignment.center,
+              child: Text(
+                _t('lexicon'),
+                style: _heading(40 * scale, spacing: 6),
+              ),
+            ),
+            SizedBox(height: 20 * scale),
+            for (final name in ['dovahzul', 'falmer', 'daedric', 'dwemer'])
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  75 * scale,
+                  0,
+                  75 * scale,
+                  14 * scale,
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 84 * scale,
+                  child: OutlinedButton(
+                    key: Key(
+                      'select${name[0].toUpperCase()}${name.substring(1)}',
+                    ),
+                    onPressed: name == 'dovahzul'
+                        ? () => setState(() => _translated = true)
+                        : null,
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: const Color(0xff20211c),
+                      side: const BorderSide(color: _edge),
+                      shape: const BeveledRectangleBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(11)),
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(_t(name), style: _heading(30 * scale)),
+                        if (name != 'dovahzul')
+                          Text(
+                            _t('soon'),
+                            style: TextStyle(
+                              color: _gold,
+                              fontSize: 15 * scale,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            const Spacer(flex: 2),
+            _ornament(scale),
+            SizedBox(height: 22 * scale),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _translationView(double scale) => Column(
+    children: [
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onHorizontalDragUpdate: (details) => _drag += details.delta.dx,
+        onHorizontalDragEnd: (_) {
+          if (_drag < -35) _setPage(1);
+          if (_drag > 35) _setPage(0);
+          _drag = 0;
+        },
+        child: Column(
+          children: [
+            SizedBox(height: 55 * scale),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _indicator(0, scale),
+                SizedBox(width: 16 * scale),
+                _indicator(1, scale),
+              ],
+            ),
+            SizedBox(height: 18 * scale),
+            Text(_t('dovahzul'), style: _heading(55 * scale)),
+            _ornament(scale),
+            SizedBox(height: 18 * scale),
+          ],
+        ),
+      ),
+      Expanded(
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 280),
+          transitionBuilder: (child, animation) => SlideTransition(
+            position: Tween<Offset>(
+              begin: Offset(_page == 0 ? -0.18 : 0.18, 0),
+              end: Offset.zero,
+            ).animate(animation),
+            child: FadeTransition(opacity: animation, child: child),
+          ),
+          child: KeyedSubtree(
+            key: ValueKey(_page),
+            child: _page == 0 ? _forwardPage(scale) : _reversePage(scale),
+          ),
+        ),
+      ),
+    ],
+  );
+
+  Widget _indicator(int index, double scale) => Semantics(
+    label: _t(index == 0 ? 'toFocus' : 'fromFocus'),
+    button: true,
+    selected: _page == index,
+    child: InkWell(
+      key: Key('pageIndicator$index'),
+      onTap: () => _setPage(index),
+      borderRadius: BorderRadius.circular(30),
+      child: Container(
+        height: 18 * scale,
+        width: 41 * scale,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(30),
+          color: _page == index ? _gold : Colors.transparent,
+          border: Border.all(color: _gold),
+        ),
+      ),
+    ),
+  );
+
+  Widget _forwardPage(double scale) => ListView(
+    padding: EdgeInsets.fromLTRB(55 * scale, 0, 55 * scale, 30 * scale),
+    children: [
+      _textBlock(
+        label: _t('enterText'),
+        scale: scale,
+        height: 175 * scale,
+        controller: _source,
+        fieldKey: const Key('sourceField'),
+        copy: () => _source.text,
+      ),
+      _textBlock(
+        label: _t('transcription'),
+        scale: scale,
+        height: 175 * scale,
+        controller: _transcription,
+        fieldKey: const Key('transcriptionField'),
+        copy: () => _transcription.text,
+      ),
+      _textBlock(
+        label: _t('runicInscription'),
+        scale: scale,
+        height: 180 * scale,
+        value: _runes,
+        valueKey: const Key('runeResult'),
+        rune: true,
+        copy: () => _runes,
+      ),
+    ],
+  );
+
+  Widget _reversePage(double scale) => ListView(
+    padding: EdgeInsets.fromLTRB(55 * scale, 0, 55 * scale, 30 * scale),
+    children: [
+      _textBlock(
+        label: _t('reverseInput'),
+        scale: scale,
+        height: 215 * scale,
+        controller: _reverse,
+        fieldKey: const Key('reverseInput'),
+        rune: true,
+        copy: () => _reverse.text,
+      ),
+      _textBlock(
+        label: _t('yourLanguage'),
+        scale: scale,
+        height: 215 * scale,
+        value: _result,
+        valueKey: const Key('reverseResult'),
+        copy: () => _result,
+      ),
+    ],
+  );
+
+  Widget _textBlock({
+    required String label,
+    required double scale,
+    required double height,
+    required String Function() copy,
+    TextEditingController? controller,
+    Key? fieldKey,
+    String? value,
+    Key? valueKey,
+    bool rune = false,
+  }) => Padding(
+    padding: EdgeInsets.only(bottom: 25 * scale),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: _heading(28 * scale)),
+        SizedBox(height: 9 * scale),
+        Container(
+          height: height,
+          decoration: _panelDecoration(),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    15 * scale,
+                    9 * scale,
+                    45 * scale,
+                    9 * scale,
+                  ),
+                  child: controller != null
+                      ? TextField(
+                          key: fieldKey,
+                          controller: controller,
+                          expands: true,
+                          maxLines: null,
+                          minLines: null,
+                          style: _fieldStyle(scale, rune),
+                          decoration: const InputDecoration(
+                            border: InputBorder.none,
+                          ),
+                          textAlignVertical: TextAlignVertical.top,
+                        )
+                      : SingleChildScrollView(
+                          child: SelectableText(
+                            value ?? '',
+                            key: valueKey,
+                            style: _fieldStyle(scale, rune),
+                          ),
+                        ),
+                ),
+              ),
+              Positioned(
+                right: 4,
+                bottom: 4,
+                child: IconButton(
+                  tooltip: '${_t('copy')} $label',
+                  key: Key('copy${label.replaceAll(RegExp(r'[^A-Za-z]'), '')}'),
+                  icon: Icon(
+                    Icons.copy_outlined,
+                    size: 22 * scale,
+                    color: _gold,
+                  ),
+                  onPressed: () => _runAction(() => _services.copyText(copy())),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _settingsPanel(double scale) => Container(
+    key: const Key('settingsPanel'),
+    decoration: const BoxDecoration(
+      color: Color(0xff191b17),
+      border: Border(left: BorderSide(color: _edge, width: 2)),
+    ),
+    child: Column(
+      children: [
+        Align(
+          alignment: Alignment.topRight,
+          child: IconButton(
+            key: const Key('closeSettings'),
+            tooltip: _t('closeSettings'),
+            onPressed: () => setState(() => _settingsOpen = false),
+            icon: const Icon(Icons.close, color: _paper),
+          ),
+        ),
+        Text(_t('settings'), style: _heading(44 * scale)),
+        _ornament(scale),
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.symmetric(horizontal: 22 * scale),
+            children: [
+              SizedBox(height: 30 * scale),
+              Text(_t('systemLanguage'), style: _heading(26 * scale)),
+              DropdownButton<String>(
+                key: const Key('systemLanguage'),
+                value: _languages.any((item) => item.id == _languageId)
+                    ? _languageId
+                    : 'en-US',
+                isExpanded: true,
+                dropdownColor: const Color(0xff29291f),
+                items: _languages
+                    .map(
+                      (item) => DropdownMenuItem(
+                        value: item.id,
+                        child: Text(item.name),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (id) {
+                  if (id == null) return;
+                  _runAction(() async {
+                    await _services.selectLanguage(id);
+                    await _refreshLanguages();
+                  });
+                },
+              ),
+              const Divider(color: _edge),
+              _settingAction(
+                Icons.download_outlined,
+                _t('downloadArchive'),
+                () => _runAction(_services.openArchiveDirectory),
+              ),
+              _settingAction(
+                Icons.archive_outlined,
+                _t('installArchive'),
+                () => _runAction(() async {
+                  await _services.installArchive();
+                  await _refreshLanguages();
+                }),
+              ),
+              _settingAction(
+                Icons.delete_outline,
+                _t('removeArchive'),
+                _showRemoveArchive,
+              ),
+              _settingAction(Icons.info_outline, _t('about'), _showAbout),
+            ],
+          ),
+        ),
+        const Divider(color: _edge),
+        TextButton.icon(
+          onPressed: () => _runAction(_services.openRepository),
+          icon: const Icon(Icons.link),
+          label: Text(_t('repository')),
+        ),
+        SizedBox(height: 16 * scale),
+      ],
+    ),
+  );
+
+  Widget _settingAction(IconData icon, String title, VoidCallback action) =>
+      Column(
+        children: [
+          Material(
+            color: Colors.transparent,
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(icon, color: _gold),
+              title: Text(
+                title,
+                style: const TextStyle(color: _paper, fontFamily: 'serif'),
+              ),
+              onTap: action,
+            ),
+          ),
+          const Divider(color: _edge),
+        ],
+      );
+
+  void _showAbout() => showAboutDialog(
+    context: context,
+    applicationName: _t('appTitle'),
+    children: [Text(_t('aboutBody'))],
+  );
+
+  void _showRemoveArchive() {
+    final removable = _languages
+        .where((language) => language.id != 'en-US')
+        .toList();
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_t('removeArchive')),
+        content: removable.isEmpty
+            ? Text(_t('noArchives'))
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: removable
+                    .map(
+                      (language) => ListTile(
+                        title: Text(language.name),
+                        onTap: () async {
+                          if (language.id == _languageId) {
+                            final confirmed = await showDialog<bool>(
+                              context: dialogContext,
+                              builder: (confirmationContext) => AlertDialog(
+                                title: Text(_t('switchEnglish')),
+                                content: Text(_t('switchEnglishBody')),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(
+                                      confirmationContext,
+                                      false,
+                                    ),
+                                    child: Text(_t('cancel')),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(
+                                      confirmationContext,
+                                      true,
+                                    ),
+                                    child: Text(_t('continue')),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (confirmed != true) return;
+                          }
+                          if (dialogContext.mounted) {
+                            Navigator.pop(dialogContext);
+                          }
+                          await _runAction(() async {
+                            if (language.id == _languageId) {
+                              await _services.selectLanguage('en-US');
+                            }
+                            await _services.removeArchive(language.id);
+                            await _refreshLanguages();
+                          });
+                        },
+                      ),
+                    )
+                    .toList(),
+              ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(_t('close')),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+TextStyle _heading(double size, {double spacing = 0}) => TextStyle(
+  color: _paper,
+  fontFamily: 'serif',
+  fontSize: size,
+  letterSpacing: spacing,
+  shadows: const [
+    Shadow(color: Colors.black, blurRadius: 3, offset: Offset(1, 2)),
+  ],
+);
+
+TextStyle _fieldStyle(double scale, bool rune) => TextStyle(
+  color: _paper,
+  fontSize: 25 * scale,
+  fontFamily: rune ? 'DragonRunes' : 'serif',
+  fontFamilyFallback: const ['serif'],
+);
+
+BoxDecoration _panelDecoration() => BoxDecoration(
+  gradient: const LinearGradient(
+    colors: [Color(0xff34352e), Color(0xff262820)],
+  ),
+  border: Border.all(color: _gold, width: 1.4),
+  borderRadius: const BorderRadius.all(Radius.circular(4)),
+  boxShadow: const [
+    BoxShadow(color: Colors.black87, blurRadius: 10, offset: Offset(0, 5)),
+  ],
+);
+
+Widget _ornament(double scale) => Row(
+  mainAxisAlignment: MainAxisAlignment.center,
+  children: [
+    Container(width: 105 * scale, height: 1, color: _edge),
+    Padding(
+      padding: EdgeInsets.symmetric(horizontal: 10 * scale),
+      child: Transform.rotate(
+        angle: .7854,
+        child: Container(
+          width: 15 * scale,
+          height: 15 * scale,
+          decoration: BoxDecoration(border: Border.all(color: _gold, width: 2)),
+        ),
+      ),
+    ),
+    Container(width: 105 * scale, height: 1, color: _edge),
+  ],
+);
+
+class _StoneBackdrop extends StatelessWidget {
+  const _StoneBackdrop();
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      gradient: RadialGradient(
+        center: Alignment(0, -.35),
+        radius: 1.1,
+        colors: [Color(0xff34362e), Color(0xff161914), Color(0xff090b09)],
+      ),
+    ),
+    child: CustomPaint(
+      painter: _BackdropPainter(),
+      child: const SizedBox.expand(),
+    ),
+  );
+}
+
+class _BackdropPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = _edge.withValues(alpha: .45)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    final center = Offset(size.width / 2, size.height * .3);
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: size.width * .44),
+      3.55,
+      2.33,
+      false,
+      line,
+    );
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: size.width * .39),
+      3.6,
+      2.22,
+      false,
+      line,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(12, 12, size.width - 24, size.height - 24),
+      line,
+    );
+    for (var i = 0; i < 4; i++) {
+      final x = i.isEven ? 18.0 : size.width - 18;
+      final y = i < 2 ? 18.0 : size.height - 18;
+      final path = Path()
+        ..moveTo(x + (i.isEven ? 0 : -28), y)
+        ..lineTo(x, y)
+        ..lineTo(x, y + (i < 2 ? 28 : -28));
+      canvas.drawPath(path, line..strokeWidth = 4);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _LexiconCubePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height * .15);
+    final left = Offset(size.width * .05, size.height * .35);
+    final right = Offset(size.width * .95, size.height * .35);
+    final middle = Offset(size.width / 2, size.height * .55);
+    final bottom = Offset(size.width / 2, size.height * .98);
+    final top = Path()
+      ..moveTo(center.dx, center.dy)
+      ..lineTo(left.dx, left.dy)
+      ..lineTo(middle.dx, middle.dy)
+      ..lineTo(right.dx, right.dy)
+      ..close();
+    final side = Path()
+      ..moveTo(middle.dx, middle.dy)
+      ..lineTo(right.dx, right.dy)
+      ..lineTo(right.dx, size.height * .75)
+      ..lineTo(bottom.dx, bottom.dy)
+      ..close();
+    final face = Path()
+      ..moveTo(left.dx, left.dy)
+      ..lineTo(middle.dx, middle.dy)
+      ..lineTo(bottom.dx, bottom.dy)
+      ..lineTo(left.dx, size.height * .75)
+      ..close();
+    canvas.drawPath(face, Paint()..color = const Color(0xff292b24));
+    canvas.drawPath(side, Paint()..color = const Color(0xff1a1e19));
+    canvas.drawPath(top, Paint()..color = const Color(0xff414235));
+    final outline = Paint()
+      ..color = _gold
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    for (final path in [face, side, top]) {
+      canvas.drawPath(path, outline);
+    }
+    canvas.drawCircle(
+      Offset(size.width * .28, size.height * .61),
+      size.width * .15,
+      outline,
+    );
+    canvas.drawCircle(
+      Offset(size.width * .72, size.height * .61),
+      size.width * .15,
+      outline,
+    );
+    canvas.drawCircle(
+      Offset(size.width * .5, size.height * .35),
+      size.width * .13,
+      outline,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
