@@ -26,6 +26,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/data/dovahzul/
+    - assets/ui/
   fonts:
     - family: DragonRunes
       fonts:

@@ -76,6 +76,13 @@ class RuneCodec {
   };
   static final List<String> _ordered = _toRune.keys.toList()
     ..sort((a, b) => b.length.compareTo(a.length));
+  static final _pieces = RegExp(
+    r"[\p{L}\p{M}\p{N}\uE000-\uF8FF]+(?:['’-][\p{L}\p{M}\p{N}\uE000-\uF8FF]+)*|[\p{P}\s]|□|[^\p{L}\p{M}\p{N}\p{P}\s\uE000-\uF8FF□]+",
+    unicode: true,
+  );
+  static final _latin = RegExp(r"^[a-zA-Z]+(?:['’-][a-zA-Z]+)*$");
+  static final _punctuation = RegExp(r'^[\p{P}\s]+$', unicode: true);
+  static final _runes = RegExp(r'[\uE000-\uE021]');
 
   static bool _separator(int code) =>
       code == 32 ||
@@ -87,9 +94,17 @@ class RuneCodec {
       (code >= 91 && code <= 96 && code != 95) ||
       (code >= 123 && code <= 126);
 
-  String encode(String transcription) {
+  String encode(String transcription) =>
+      _pieces.allMatches(transcription).map((match) {
+        final token = match[0]!;
+        if (_punctuation.hasMatch(token)) return token;
+        if (!_latin.hasMatch(token)) return unknownElement;
+        return _encodeWord(token);
+      }).join();
+
+  String _encodeWord(String transcription) {
     final output = StringBuffer();
-    final input = transcription.toLowerCase();
+    final input = transcription.toLowerCase().replaceAll('’', "'");
     for (var i = 0; i < input.length;) {
       final code = input.codeUnitAt(i);
       if (_separator(code) || code == 0x25a1) {
@@ -104,8 +119,8 @@ class RuneCodec {
         }
       }
       if (match == null) {
-        output.write(unknownElement);
-        i += code >= 0xd800 && code <= 0xdbff && i + 1 < input.length ? 2 : 1;
+        if (code != 39) return unknownElement;
+        output.write(transcription[i++]);
       } else {
         output.write(_toRune[match]);
         i += match.length;
@@ -147,6 +162,9 @@ class DovahzulEngine {
     for (final entry in dragonRecords) {
       _dragon.putIfAbsent(entry.word, () => []).add(entry);
     }
+    for (final word in _dragon.keys) {
+      _runeWords.putIfAbsent(codec.encode(word), () => []).add(word);
+    }
   }
 
   static const assetPath = 'assets/data/dovahzul/full_dictionary.json';
@@ -155,6 +173,7 @@ class DovahzulEngine {
   final RuneCodec codec = RuneCodec();
   final Map<String, List<DictionaryRecord>> _english = {};
   final Map<String, List<DictionaryRecord>> _dragon = {};
+  final Map<String, List<String>> _runeWords = {};
 
   static Future<DovahzulEngine> load({AssetBundle? bundle}) async {
     final data = await (bundle ?? rootBundle).loadString(assetPath);
@@ -229,52 +248,80 @@ class DovahzulEngine {
     final best = records
         .map((e) => _rank(e.status))
         .reduce((a, b) => a > b ? a : b);
-    final meanings = <String>{};
+    final indexed = <String>{};
+    final firstGlosses = <String>{};
     for (final record in records.where(
       (record) => _rank(record.status) == best,
     )) {
       final text = record.options.single.replaceAll(RegExp(r'[.!]$'), '');
-      for (final meaning in text.split(RegExp(r'[,/]'))) {
+      final meanings = text.split(_senseSeparator);
+      for (final (index, meaning) in meanings.indexed) {
         final candidate = meaning.trim().toLowerCase();
-        if (RegExp(r'^[a-z]+$').hasMatch(candidate) &&
-            lookupEnglish(candidate).any(
-              (entry) =>
-                  entry.part == record.part && entry.options.contains(word),
-            )) {
-          meanings.add(candidate);
+        if (!_gloss.hasMatch(candidate)) continue;
+        if (index == 0) firstGlosses.add(candidate);
+        if (lookupEnglish(candidate).any(
+          (entry) => entry.part == record.part && entry.options.contains(word),
+        )) {
+          indexed.add(candidate);
         }
       }
     }
-    return meanings.length == 1 ? meanings.single : unknownElement;
+    if (indexed.length == 1) return indexed.single;
+    if (firstGlosses.length == 1 &&
+        (indexed.isEmpty || indexed.contains(firstGlosses.single))) {
+      return firstGlosses.single;
+    }
+    return unknownElement;
   }
 
-  static final _words = RegExp(
-    r"[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*|[^\p{L}\p{N}]+",
-    unicode: true,
-  );
+  static final _senseSeparator = RegExp(r'[,/;]');
+  static final _gloss = RegExp(r"^[a-z]+(?:[ '-][a-z]+)*$");
 
   String _convert(String text, String Function(String) translate) {
     final output = StringBuffer();
-    for (final match in _words.allMatches(text)) {
-      final token = match.group(0)!;
-      if (RegExp(r"^[A-Za-z]+(?:['-][A-Za-z]+)*$").hasMatch(token)) {
-        output.write(translate(token.toLowerCase()));
-      } else if (RegExp(r'^[^\p{L}\p{N}]+$', unicode: true).hasMatch(token)) {
-        output.write(token);
-      } else {
-        output.write(unknownElement);
-      }
+    final cache = <String, String>{};
+    for (final match in RuneCodec._pieces.allMatches(text)) {
+      final token = match[0]!;
+      output.write(
+        RuneCodec._punctuation.hasMatch(token)
+            ? token
+            : cache.putIfAbsent(token, () => translate(token)),
+      );
     }
     return output.toString();
   }
 
+  String transcribeEnglish(String text) => _convert(
+    text,
+    (token) => RuneCodec._latin.hasMatch(token)
+        ? _forwardWord(token.toLowerCase().replaceAll('’', "'"))
+        : unknownElement,
+  );
+
   TranslationResult fromEnglish(String text) {
-    final transcription = _convert(text, _forwardWord);
+    final transcription = transcribeEnglish(text);
     return TranslationResult(transcription, codec.encode(transcription));
   }
 
-  String fromDovahzul(String input) =>
-      _convert(codec.decode(input), _reverseWord);
+  String fromDovahzul(String input) => _convert(input, (token) {
+    if (RuneCodec._latin.hasMatch(token)) {
+      final word = token.toLowerCase().replaceAll('’', "'");
+      if (_dragon.containsKey(word)) return _reverseWord(word);
+      return _reverseRunes(codec.encode(word));
+    }
+    if (!RuneCodec._runes.hasMatch(token)) return unknownElement;
+    if (_runeWords.containsKey(token)) return _reverseRunes(token);
+    final decoded = codec.decode(token);
+    if (decoded.contains(unknownElement)) return unknownElement;
+    return _reverseRunes(codec.encode(decoded));
+  });
+
+  String _reverseRunes(String runes) {
+    final words = _runeWords[runes];
+    if (words == null) return unknownElement;
+    final meanings = words.map(_reverseWord).toSet();
+    return meanings.length == 1 ? meanings.single : unknownElement;
+  }
 
   String runesFromEditedTranscription(String input) => codec.encode(input);
 }

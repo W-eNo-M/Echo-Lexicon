@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -44,18 +45,36 @@ class LexiconController implements LexiconServices {
       catalog.localized(key, languageId);
 
   @override
-  Future<String> translateForward(String source, String languageId) async =>
-      engine
-          .fromEnglish(catalog.systemToEnglish(source, languageId))
-          .transcription;
+  Future<String> translateForward(String source, String languageId) {
+    final dictionary = engine;
+    final pack = _pack(languageId);
+    return Isolate.run(
+      () =>
+          dictionary.transcribeEnglish(pack?.systemToEnglish(source) ?? source),
+    );
+  }
 
   @override
-  Future<String> encodeRunes(String transcription) async =>
-      engine.runesFromEditedTranscription(transcription);
+  Future<String> encodeRunes(String transcription) =>
+      Isolate.run(() => RuneCodec().encode(transcription));
 
   @override
-  Future<String> translateReverse(String input, String languageId) async =>
-      catalog.englishToSystem(engine.fromDovahzul(input), languageId);
+  Future<String> translateReverse(String input, String languageId) {
+    final dictionary = engine;
+    final pack = _pack(languageId);
+    return Isolate.run(() {
+      final english = dictionary.fromDovahzul(input);
+      return pack?.englishToSystem(english) ?? english;
+    });
+  }
+
+  LanguagePack? _pack(String id) {
+    if (id == 'en-US') return null;
+    for (final pack in catalog.installed) {
+      if (pack.languageId == id) return pack;
+    }
+    throw const LanguagePackException('System language is not installed');
+  }
 
   @override
   Future<List<SystemLanguage>> installedLanguages() async => [

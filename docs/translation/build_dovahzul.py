@@ -23,13 +23,13 @@ glyphs = [cmap[ord(label)] for label in labels]
 assert len(set(glyphs)) == 34 and all(font['glyf'][glyph].numberOfContours != 0 for glyph in glyphs)
 for table in font['cmap'].tables:
     if table.isUnicode():
-        table.cmap.update({0xe000 + i: glyph for i, glyph in enumerate(glyphs)})
+        table.cmap = {0xe000 + i: glyph for i, glyph in enumerate(glyphs)}
 font['name'].setName('Echo Lexicon Dragon Runes PUA', 1, 3, 1, 0x409)
 font['name'].setName('Regular', 2, 3, 1, 0x409)
 FONT.parent.mkdir(parents=True, exist_ok=True)
 font.save(FONT)
 check = TTFont(FONT)
-assert [check.getBestCmap()[0xe000+i] for i in range(34)] == glyphs
+assert [check.getGlyphID(check.getBestCmap()[0xe000+i]) for i in range(34)] == [font.getGlyphID(g) for g in glyphs]
 
 english_pattern = re.compile(r'^(.+?) (adj\.|adv\.|conj\.|interj\.|n\.|num\.|pref\.|prep\.|pron\.|suff\.|v\.) (.+)\.$')
 dragon_pattern = re.compile(r"^([a-z][a-z'-]*) ([A-Z0-9'-]+)$")

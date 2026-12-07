@@ -33,6 +33,7 @@ void main() {
       await tester.tap(find.byKey(const Key('selectDovahzul')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('sourceField')), 'dragon');
+      await tester.pump(const Duration(milliseconds: 150));
       await tester.pumpAndSettle();
       expect(find.text('dovah'), findsOneWidget);
       await tester.enterText(find.byKey(const Key('transcriptionField')), 'Ж');
@@ -43,8 +44,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('reverseInput')), findsOneWidget);
       await tester.enterText(find.byKey(const Key('reverseInput')), '\uE004');
+      await tester.pump(const Duration(milliseconds: 150));
       await tester.pumpAndSettle();
       expect(find.text('dragon'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('homeButton')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('selectDovahzul')), findsOneWidget);
     },
   );
 }

@@ -9,7 +9,7 @@ class PlatformServices {
   const PlatformServices();
 
   static final Uri languageArchivesUrl = Uri.parse(
-    'https://github.com/ZoldiCk1n/Echo-Lexicon/tree/main/language_packs',
+    'https://github.com/ZoldiCk1n/Echo-Lexicon/tree/release/language_packs',
   );
 
   static final Uri repositoryUrl = Uri.parse(

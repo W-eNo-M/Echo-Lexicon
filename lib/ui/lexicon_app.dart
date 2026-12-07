@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'lexicon_services.dart';
@@ -55,6 +57,11 @@ class _LexiconHomeState extends State<LexiconHome> {
   int _runeRevision = 0;
   int _reverseRevision = 0;
   double _drag = 0;
+  Timer? _forwardDelay;
+  Timer? _reverseDelay;
+  String? _previousSource;
+  String? _previousReverse;
+  String? _previousTranscription;
 
   LexiconServices get _services => widget.services;
 
@@ -93,13 +100,24 @@ class _LexiconHomeState extends State<LexiconHome> {
     }
   }
 
-  void _updateSource() async {
-    final revision = ++_sourceRevision;
+  void _updateSource({bool force = false}) {
     final source = _source.text;
+    if (!force && source == _previousSource) return;
+    _previousSource = source;
+    _forwardDelay?.cancel();
+    final revision = ++_sourceRevision;
     if (source.isEmpty) {
       _transcription.text = '';
+      setState(() => _runes = '');
       return;
     }
+    _forwardDelay = Timer(
+      const Duration(milliseconds: 140),
+      () => unawaited(_translateSource(source, revision)),
+    );
+  }
+
+  Future<void> _translateSource(String source, int revision) async {
     try {
       final text = await _services.translateForward(source, _languageId);
       if (mounted && revision == _sourceRevision) {
@@ -116,8 +134,10 @@ class _LexiconHomeState extends State<LexiconHome> {
   }
 
   void _updateRunes() async {
-    final revision = ++_runeRevision;
     final text = _transcription.text;
+    if (text == _previousTranscription) return;
+    _previousTranscription = text;
+    final revision = ++_runeRevision;
     if (text.isEmpty) {
       setState(() => _runes = _source.text.isEmpty ? '' : '□');
       return;
@@ -133,13 +153,23 @@ class _LexiconHomeState extends State<LexiconHome> {
     }
   }
 
-  void _updateReverse() async {
-    final revision = ++_reverseRevision;
+  void _updateReverse({bool force = false}) {
     final input = _reverse.text;
+    if (!force && input == _previousReverse) return;
+    _previousReverse = input;
+    _reverseDelay?.cancel();
+    final revision = ++_reverseRevision;
     if (input.isEmpty) {
       setState(() => _result = '');
       return;
     }
+    _reverseDelay = Timer(
+      const Duration(milliseconds: 140),
+      () => unawaited(_translateReverse(input, revision)),
+    );
+  }
+
+  Future<void> _translateReverse(String input, int revision) async {
     try {
       final text = await _services.translateReverse(input, _languageId);
       if (mounted && revision == _reverseRevision) {
@@ -181,8 +211,8 @@ class _LexiconHomeState extends State<LexiconHome> {
             ? selected
             : 'en-US';
       });
-      _updateSource();
-      _updateReverse();
+      _updateSource(force: true);
+      _updateReverse(force: true);
     }
   }
 
@@ -224,6 +254,8 @@ class _LexiconHomeState extends State<LexiconHome> {
 
   @override
   void dispose() {
+    _forwardDelay?.cancel();
+    _reverseDelay?.cancel();
     _source.dispose();
     _transcription.dispose();
     _reverse.dispose();
@@ -256,6 +288,31 @@ class _LexiconHomeState extends State<LexiconHome> {
               ),
             ),
           ),
+          if (_translated && !_settingsOpen)
+            Positioned(
+              top: 0,
+              left: 0,
+              child: SafeArea(
+                child: IconButton(
+                  key: const Key('homeButton'),
+                  tooltip: _t('backHome'),
+                  icon: const Icon(Icons.home_outlined, color: _paper),
+                  style: IconButton.styleFrom(
+                    backgroundColor: const Color(0xff302c22),
+                    side: const BorderSide(color: _edge),
+                    shape: const BeveledRectangleBorder(
+                      borderRadius: BorderRadius.only(
+                        bottomRight: Radius.circular(15),
+                      ),
+                    ),
+                  ),
+                  onPressed: () {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    setState(() => _translated = false);
+                  },
+                ),
+              ),
+            ),
           Positioned(
             top: 0,
             right: 0,
@@ -313,10 +370,19 @@ class _LexiconHomeState extends State<LexiconHome> {
               child: Text(_t('echo'), style: _heading(67 * scale)),
             ),
             SizedBox(height: 20 * scale),
-            SizedBox(
-              width: 220 * scale,
-              height: 190 * scale,
-              child: CustomPaint(painter: _LexiconCubePainter()),
+            ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) => const RadialGradient(
+                radius: .68,
+                colors: [Colors.white, Colors.white, Colors.transparent],
+                stops: [0, .54, 1],
+              ).createShader(rect),
+              child: Image.asset(
+                'assets/ui/lexicon-pedestal.jpg',
+                width: 465 * scale,
+                height: 352 * scale,
+                fit: BoxFit.cover,
+              ),
             ),
             Container(
               width: double.infinity,
@@ -340,7 +406,7 @@ class _LexiconHomeState extends State<LexiconHome> {
                 ),
                 child: SizedBox(
                   width: double.infinity,
-                  height: 84 * scale,
+                  height: 94 * scale,
                   child: OutlinedButton(
                     key: Key(
                       'select${name[0].toUpperCase()}${name.substring(1)}',
@@ -454,7 +520,7 @@ class _LexiconHomeState extends State<LexiconHome> {
       _textBlock(
         label: _t('enterText'),
         scale: scale,
-        height: 175 * scale,
+        height: 193 * scale,
         controller: _source,
         fieldKey: const Key('sourceField'),
         copy: () => _source.text,
@@ -462,7 +528,7 @@ class _LexiconHomeState extends State<LexiconHome> {
       _textBlock(
         label: _t('transcription'),
         scale: scale,
-        height: 175 * scale,
+        height: 202 * scale,
         controller: _transcription,
         fieldKey: const Key('transcriptionField'),
         copy: () => _transcription.text,
@@ -470,7 +536,7 @@ class _LexiconHomeState extends State<LexiconHome> {
       _textBlock(
         label: _t('runicInscription'),
         scale: scale,
-        height: 180 * scale,
+        height: 210 * scale,
         value: _runes,
         valueKey: const Key('runeResult'),
         rune: true,
@@ -485,7 +551,7 @@ class _LexiconHomeState extends State<LexiconHome> {
       _textBlock(
         label: _t('reverseInput'),
         scale: scale,
-        height: 215 * scale,
+        height: 285 * scale,
         controller: _reverse,
         fieldKey: const Key('reverseInput'),
         rune: true,
@@ -494,7 +560,7 @@ class _LexiconHomeState extends State<LexiconHome> {
       _textBlock(
         label: _t('yourLanguage'),
         scale: scale,
-        height: 215 * scale,
+        height: 285 * scale,
         value: _result,
         valueKey: const Key('reverseResult'),
         copy: () => _result,
@@ -521,7 +587,7 @@ class _LexiconHomeState extends State<LexiconHome> {
         SizedBox(height: 9 * scale),
         Container(
           height: height,
-          decoration: _panelDecoration(),
+          decoration: _panelDecoration(parchment: true),
           child: Stack(
             children: [
               Positioned.fill(
@@ -768,12 +834,19 @@ TextStyle _fieldStyle(double scale, bool rune) => TextStyle(
   fontFamilyFallback: const ['serif'],
 );
 
-BoxDecoration _panelDecoration() => BoxDecoration(
+BoxDecoration _panelDecoration({bool parchment = false}) => BoxDecoration(
   gradient: const LinearGradient(
     colors: [Color(0xff34352e), Color(0xff262820)],
   ),
   border: Border.all(color: _gold, width: 1.4),
   borderRadius: const BorderRadius.all(Radius.circular(4)),
+  image: parchment
+      ? const DecorationImage(
+          image: AssetImage('assets/ui/parchment.jpg'),
+          fit: BoxFit.cover,
+          colorFilter: ColorFilter.mode(Color(0x55000000), BlendMode.darken),
+        )
+      : null,
   boxShadow: const [
     BoxShadow(color: Colors.black87, blurRadius: 10, offset: Offset(0, 5)),
   ],
@@ -810,9 +883,18 @@ class _StoneBackdrop extends StatelessWidget {
         colors: [Color(0xff34362e), Color(0xff161914), Color(0xff090b09)],
       ),
     ),
-    child: CustomPaint(
-      painter: _BackdropPainter(),
-      child: const SizedBox.expand(),
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        const Opacity(
+          opacity: .26,
+          child: Image(
+            image: AssetImage('assets/ui/stone.jpg'),
+            repeat: ImageRepeat.repeat,
+          ),
+        ),
+        CustomPaint(painter: _BackdropPainter()),
+      ],
     ),
   );
 }
@@ -852,63 +934,6 @@ class _BackdropPainter extends CustomPainter {
         ..lineTo(x, y + (i < 2 ? 28 : -28));
       canvas.drawPath(path, line..strokeWidth = 4);
     }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _LexiconCubePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height * .15);
-    final left = Offset(size.width * .05, size.height * .35);
-    final right = Offset(size.width * .95, size.height * .35);
-    final middle = Offset(size.width / 2, size.height * .55);
-    final bottom = Offset(size.width / 2, size.height * .98);
-    final top = Path()
-      ..moveTo(center.dx, center.dy)
-      ..lineTo(left.dx, left.dy)
-      ..lineTo(middle.dx, middle.dy)
-      ..lineTo(right.dx, right.dy)
-      ..close();
-    final side = Path()
-      ..moveTo(middle.dx, middle.dy)
-      ..lineTo(right.dx, right.dy)
-      ..lineTo(right.dx, size.height * .75)
-      ..lineTo(bottom.dx, bottom.dy)
-      ..close();
-    final face = Path()
-      ..moveTo(left.dx, left.dy)
-      ..lineTo(middle.dx, middle.dy)
-      ..lineTo(bottom.dx, bottom.dy)
-      ..lineTo(left.dx, size.height * .75)
-      ..close();
-    canvas.drawPath(face, Paint()..color = const Color(0xff292b24));
-    canvas.drawPath(side, Paint()..color = const Color(0xff1a1e19));
-    canvas.drawPath(top, Paint()..color = const Color(0xff414235));
-    final outline = Paint()
-      ..color = _gold
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    for (final path in [face, side, top]) {
-      canvas.drawPath(path, outline);
-    }
-    canvas.drawCircle(
-      Offset(size.width * .28, size.height * .61),
-      size.width * .15,
-      outline,
-    );
-    canvas.drawCircle(
-      Offset(size.width * .72, size.height * .61),
-      size.width * .15,
-      outline,
-    );
-    canvas.drawCircle(
-      Offset(size.width * .5, size.height * .35),
-      size.width * .13,
-      outline,
-    );
   }
 
   @override

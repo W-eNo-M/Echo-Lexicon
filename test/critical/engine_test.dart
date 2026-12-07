@@ -4,6 +4,27 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test(
+    'large Unicode input and reverse rune lookup preserve word boundaries',
+    () async {
+      final engine = await DovahzulEngine.load();
+      final source = List.filled(12000, 'dragon, неизвестно!\n').join();
+      final expected = List.filled(12000, 'dovah, □!\n').join();
+      expect(engine.transcribeEnglish(source), expected);
+      expect(engine.codec.encode('неизвестно!'), '□!');
+      expect(engine.fromDovahzul('dovahЖ, dovah!'), '□, dragon!');
+      expect(
+        engine.fromDovahzul(engine.codec.encode(expected)),
+        List.filled(12000, 'dragon, □!\n').join(),
+      );
+      expect(
+        engine.fromDovahzul(engine.codec.encode("zu'u")),
+        engine.fromDovahzul("zu'u"),
+      );
+      expect(engine.fromDovahzul("zu'u"), 'i');
+    },
+  );
+
   test('bundled dictionary and bidirectional canon lookup', () async {
     final engine = await DovahzulEngine.load();
     expect(engine.englishRecords.length, greaterThan(6500));

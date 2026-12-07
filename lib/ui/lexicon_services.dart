@@ -9,6 +9,7 @@ const englishLabels = <String, String>{
   'daedric': 'Daedric',
   'dwemer': 'Dwemer',
   'settings': 'Settings',
+  'backHome': 'Back to main page',
   'closeSettings': 'Close settings',
   'welcome': 'Welcome to Echo Lexicon',
   'firstRunBody': 'English is the default System Language. You can manually download and install other interface and input languages in Settings.',
