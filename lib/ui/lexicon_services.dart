@@ -24,6 +24,7 @@ const englishLabels = <String, String>{
   'reverseInput': 'Runic Inscription / Transcription',
   'yourLanguage': 'Your Language',
   'copy': 'Copy',
+  'copyRuneCodes': 'Copy rune code points',
   'systemLanguage': 'System Language',
   'downloadArchive': 'Download Language Archive',
   'installArchive': 'Install Language Archive',

@@ -34,6 +34,7 @@ UI = {
         'reverseInput': 'Руническая надпись / Транскрипция',
         'yourLanguage': 'Ваш язык',
         'copy': 'Копировать',
+        'copyRuneCodes': 'Копировать коды рун',
         'systemLanguage': 'Язык системы',
         'downloadArchive': 'Скачать языковой архив',
         'installArchive': 'Установить языковой архив',
@@ -71,6 +72,7 @@ UI = {
         'reverseInput': 'Runeninschrift / Transkription',
         'yourLanguage': 'Ihre Sprache',
         'copy': 'Kopieren',
+        'copyRuneCodes': 'Runen-Codepunkte kopieren',
         'systemLanguage': 'Systemsprache',
         'downloadArchive': 'Spracharchiv herunterladen',
         'installArchive': 'Spracharchiv installieren',
@@ -168,6 +170,58 @@ SOURCE = {
     'ru-RU': 'Echo Lexicon project-created Russian lexical table; finite common-word coverage, no third-party corpus',
     'de-DE': 'Echo Lexicon project-created German lexical table; finite common-word coverage, no third-party corpus',
 }
+ALIASES = {
+    'ru-RU': {
+        'hello': 'здравствуйте здраствуйте здравствуй приветик приветы приветствую салют',
+        'dragon': 'дракона дракону драконом драконе драконы драконов драконам драконами драконах',
+        'world': 'мира миру миром мире миры миров',
+        'friend': 'друга другу другом друге друзья друзей друзьям подруга',
+        'book': 'книги книгу книге книг книгой книгам',
+        'language': 'языка языке языки языков языком',
+        'word': 'слова слову словом слове слов словами',
+        'fire': 'огня огню огнём огнем огне огни пламя',
+        'water': 'воды воде воду водой водою',
+        'night': 'ночи ночью ночей',
+        'day': 'дня дню днём днем дни дней',
+        'city': 'города городу городом городе городов',
+        'forest': 'леса лесу лесом лесов',
+        'sea': 'моря морю морем море морей',
+        'love': 'любви любовью люблю любишь любить',
+        'know': 'знаю знаешь знает знаем знают',
+        'see': 'вижу видишь видит видим видят',
+        'speak': 'говорю говоришь говорит говорим говорят',
+        'thank': 'спасибо благодарю благодарить',
+    },
+    'de-DE': {
+        'hello': 'hi hey moin servus hallöchen halloechen',
+        'dragon': 'drachen drachens',
+        'world': 'welten',
+        'friend': 'freunde freundes freunden freundin freundinnen',
+        'book': 'bücher buecher buches büchern buechern',
+        'language': 'sprachen',
+        'word': 'worte wörter woerter wortes worten',
+        'fire': 'feuers flamme flammen',
+        'water': 'wassers wässer waesser',
+        'night': 'nächte naechte nächten naechten',
+        'day': 'tage tagen tages',
+        'city': 'städte staedte städten staedten',
+        'forest': 'wälder waelder waldes waeldern wäldern',
+        'sea': 'meere meeres',
+        'love': 'lieben liebe liebst liebt liebte',
+        'know': 'weiß weiss weißt wisst wusste',
+        'see': 'sehe siehst sieht sehen seht',
+        'speak': 'spreche sprichst spricht sprecht gesprochen',
+        'thank': 'danke danken dankst dankt',
+    },
+}
+EXTRA = {
+    'ru-RU': {'city': 'город', 'forest': 'лес', 'sea': 'море', 'thank': 'спасибо',
+              'victory': 'победа', 'quest': 'задание',
+              'sword': 'меч', 'shield': 'щит', 'castle': 'замок', 'village': 'деревня'},
+    'de-DE': {'city': 'Stadt', 'forest': 'Wald', 'sea': 'Meer', 'thank': 'Danke',
+              'welcome': 'willkommen', 'victory': 'Sieg', 'quest': 'Aufgabe',
+              'sword': 'Schwert', 'shield': 'Schild', 'castle': 'Burg', 'village': 'Dorf'},
+}
 LICENSE = 'Created for Echo Lexicon; free to use and redistribute with this application'
 
 META = {
@@ -195,9 +249,12 @@ def payload(value):
 
 def write_archive(locale, keys):
     ui = {key: UI[locale][key] for key in keys}
-    words = WORDS[locale]
+    words = WORDS[locale] | EXTRA[locale]
     from_english = dict(words)
     to_english = reverse(words)
+    for english, variants in ALIASES[locale].items():
+        for variant in variants.split():
+            to_english.setdefault(variant, english)
     files = {
         'ui.json': ui,
         'to_english.json': to_english,
@@ -208,7 +265,7 @@ def write_archive(locale, keys):
     manifest = {
         'languageId': locale,
         'displayName': display,
-        'packageVersion': ENGINE_VERSION,
+        'packageVersion': '1.1.0',
         'schemaVersion': 1,
         'minEngineVersion': ENGINE_VERSION,
         'maxEngineVersion': ENGINE_VERSION,

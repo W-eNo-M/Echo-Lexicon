@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
-const unknownElement = '□';
+import 'word_forms.dart';
+
+export 'word_forms.dart' show unknownElement;
 
 class DictionaryRecord {
   const DictionaryRecord(
@@ -83,6 +85,15 @@ class RuneCodec {
   static final _latin = RegExp(r"^[a-zA-Z]+(?:['’-][a-zA-Z]+)*$");
   static final _punctuation = RegExp(r'^[\p{P}\s]+$', unicode: true);
   static final _runes = RegExp(r'[\uE000-\uE021]');
+  static final _code = RegExp(
+    r'U\+E0(?:[01][0-9A-F]|2[01])(?![0-9A-F])',
+    caseSensitive: false,
+  );
+
+  static String clipboardCodes(String text) => text.replaceAllMapped(
+    _runes,
+    (match) => 'U+${match[0]!.codeUnitAt(0).toRadixString(16).toUpperCase()}',
+  );
 
   static bool _separator(int code) =>
       code == 32 ||
@@ -98,7 +109,7 @@ class RuneCodec {
       _pieces.allMatches(transcription).map((match) {
         final token = match[0]!;
         if (_punctuation.hasMatch(token)) return token;
-        if (!_latin.hasMatch(token)) return unknownElement;
+        if (!_latin.hasMatch(token)) return unknownWord(token);
         return _encodeWord(token);
       }).join();
 
@@ -119,7 +130,7 @@ class RuneCodec {
         }
       }
       if (match == null) {
-        if (code != 39) return unknownElement;
+        if (code != 39) return unknownWord(transcription);
         output.write(transcription[i++]);
       } else {
         output.write(_toRune[match]);
@@ -291,30 +302,67 @@ class DovahzulEngine {
     return output.toString();
   }
 
-  String transcribeEnglish(String text) => _convert(
-    text,
-    (token) => RuneCodec._latin.hasMatch(token)
-        ? _forwardWord(token.toLowerCase().replaceAll('’', "'"))
-        : unknownElement,
-  );
+  String transcribeEnglish(
+    String text, {
+    String? Function(String)? lookupSource,
+  }) => _convert(text, (token) {
+    final english = lookupSource == null ? token : lookupSource(token);
+    final word = english?.toLowerCase().replaceAll('’', "'");
+    if (english != null && word != null && RuneCodec._latin.hasMatch(english)) {
+      final translation = _forwardWord(word);
+      if (translation != unknownElement) return translation;
+    }
+    final name =
+        (lookupSource != null ? english != null : _english.containsKey(word))
+        ? null
+        : transcribeName(token);
+    if (name == null) return unknownWord(token);
+    return name.replaceAll('C', 'K').replaceAll('c', 'k');
+  });
 
   TranslationResult fromEnglish(String text) {
     final transcription = transcribeEnglish(text);
     return TranslationResult(transcription, codec.encode(transcription));
   }
 
-  String fromDovahzul(String input) => _convert(input, (token) {
+  String fromDovahzul(String input, {String Function(String)? localize}) =>
+      _convert(
+        input.replaceAllMapped(
+          RuneCodec._code,
+          (match) =>
+              String.fromCharCode(int.parse(match[0]!.substring(2), radix: 16)),
+        ),
+        (token) {
+          final english = _reverseToken(token);
+          if (english == unknownElement) {
+            final decoded = _lettersInMixedRunes(token);
+            return unknownWord(decoded);
+          }
+          final result = localize?.call(english) ?? english;
+          return result.runes.every((rune) => rune == 0x25a1 || rune == 32)
+              ? unknownWord(_lettersInMixedRunes(token))
+              : result;
+        },
+      );
+
+  String _lettersInMixedRunes(String token) => token.replaceAllMapped(
+    RuneCodec._runes,
+    (match) => codec.decode(match[0]!),
+  );
+
+  String _reverseToken(String token) {
     if (RuneCodec._latin.hasMatch(token)) {
       final word = token.toLowerCase().replaceAll('’', "'");
       if (_dragon.containsKey(word)) return _reverseWord(word);
-      return _reverseRunes(codec.encode(word));
+      final match = _reverseRunes(codec.encode(word));
+      return match == unknownElement ? transcribeName(token) ?? match : match;
     }
     if (!RuneCodec._runes.hasMatch(token)) return unknownElement;
     if (_runeWords.containsKey(token)) return _reverseRunes(token);
     final decoded = codec.decode(token);
     if (decoded.contains(unknownElement)) return unknownElement;
     return _reverseRunes(codec.encode(decoded));
-  });
+  }
 
   String _reverseRunes(String runes) {
     final words = _runeWords[runes];

@@ -49,8 +49,10 @@ class LexiconController implements LexiconServices {
     final dictionary = engine;
     final pack = _pack(languageId);
     return Isolate.run(
-      () =>
-          dictionary.transcribeEnglish(pack?.systemToEnglish(source) ?? source),
+      () => dictionary.transcribeEnglish(
+        source,
+        lookupSource: pack?.lookupSystemWord,
+      ),
     );
   }
 
@@ -63,8 +65,7 @@ class LexiconController implements LexiconServices {
     final dictionary = engine;
     final pack = _pack(languageId);
     return Isolate.run(() {
-      final english = dictionary.fromDovahzul(input);
-      return pack?.englishToSystem(english) ?? english;
+      return dictionary.fromDovahzul(input, localize: pack?.englishToSystem);
     });
   }
 

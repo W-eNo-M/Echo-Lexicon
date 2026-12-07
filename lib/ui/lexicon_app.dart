@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../translation_engine/dovahzul_engine.dart';
 import 'lexicon_services.dart';
 
 const _gold = Color(0xffae9463);
@@ -540,7 +541,8 @@ class _LexiconHomeState extends State<LexiconHome> {
         value: _runes,
         valueKey: const Key('runeResult'),
         rune: true,
-        copy: () => _runes,
+        copy: () => RuneCodec.clipboardCodes(_runes),
+        copyCodePoints: true,
       ),
     ],
   );
@@ -578,6 +580,7 @@ class _LexiconHomeState extends State<LexiconHome> {
     String? value,
     Key? valueKey,
     bool rune = false,
+    bool copyCodePoints = false,
   }) => Padding(
     padding: EdgeInsets.only(bottom: 25 * scale),
     child: Column(
@@ -624,7 +627,9 @@ class _LexiconHomeState extends State<LexiconHome> {
                 right: 4,
                 bottom: 4,
                 child: IconButton(
-                  tooltip: '${_t('copy')} $label',
+                  tooltip: copyCodePoints
+                      ? _t('copyRuneCodes')
+                      : '${_t('copy')} $label',
                   key: Key('copy${label.replaceAll(RegExp(r'[^A-Za-z]'), '')}'),
                   icon: Icon(
                     Icons.copy_outlined,
