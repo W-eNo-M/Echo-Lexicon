@@ -1,0 +1,2 @@
+7f9f68930b3bd323e730d1db99d9485a7e714da517fccd4f80689b90fd8989cf  Echo-Lexicon-Windows-x64-Setup.exe
+c7f634e0d225b889438426ccdbf7b87e4153741d05e631ad00191dd416a351bf  Echo-Lexicon-Android.apk
