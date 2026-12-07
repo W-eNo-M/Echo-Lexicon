@@ -17,4 +17,5 @@ Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: recurs
 Source: "..\dist\runtime\*"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{userprograms}\Echo Lexicon"; Filename: "{app}\echo_lexicon.exe"
+Name: "{userprograms}\Echo Lexicon"; Filename: "{app}\echo_lexicon.exe"; WorkingDir: "{app}"
+Name: "{userdesktop}\Echo Lexicon"; Filename: "{app}\echo_lexicon.exe"; WorkingDir: "{app}"

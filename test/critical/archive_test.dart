@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 List<int> makeZip({
   String id = 'de-DE',
   String minVersion = '1.0.0',
+  String packageVersion = '1.0.0',
   bool corruptHash = false,
   String? extraName,
 }) {
@@ -23,7 +24,7 @@ List<int> makeZip({
   final manifest = {
     'languageId': id,
     'displayName': 'Deutsch',
-    'packageVersion': '1.0.0',
+    'packageVersion': packageVersion,
     'schemaVersion': 1,
     'minEngineVersion': minVersion,
     'maxEngineVersion': '1.0.0',
@@ -55,7 +56,10 @@ void main() {
     () {
       final pack = LanguageArchive.validate(makeZip(), engineVersion: '1.0.0');
       expect(pack.languageId, 'de-DE');
-      expect(pack.systemToEnglish('Hallo, welt! unbekannt'), 'Hello, world! □');
+      expect(
+        pack.systemToEnglish('Hallo, welt! unbekannt'),
+        'Hello, world! □□□□□□□□□',
+      );
       expect(pack.englishToSystem('Hello, world!'), 'Hallo, welt!');
       expect(pack.uiText('title', {'missing': 'English'}), 'Lexikon');
       expect(pack.uiText('missing', {'missing': 'English'}), 'English');
@@ -89,6 +93,13 @@ void main() {
         );
         final catalog = LanguagePackCatalog(store, {'title': 'English title'});
         await catalog.install(zip);
+        await zip.writeAsBytes(makeZip(packageVersion: '1.1.0'));
+        expect((await catalog.install(zip)).packageVersion, '1.1.0');
+        expect((await store.load('de-DE'))?.packageVersion, '1.1.0');
+        await expectLater(
+          catalog.install(zip),
+          throwsA(isA<LanguagePackException>()),
+        );
         expect(catalog.localized('title', 'de-DE'), 'Lexikon');
         expect(catalog.localized('title', 'en-US'), 'English title');
         expect(catalog.systemToEnglish('Hallo!', 'de-DE'), 'Hello!');

@@ -6,6 +6,8 @@ import 'package:archive/archive.dart' hide ZLibDecoder;
 import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../translation_engine/word_forms.dart';
+
 class LanguagePackException implements Exception {
   final String message;
   const LanguagePackException(this.message);
@@ -35,6 +37,7 @@ class LanguagePack {
       ui[key] ?? english[key] ?? key;
 
   String systemToEnglish(String text) => _convert(text, toEnglish);
+  String? lookupSystemWord(String word) => toEnglish[word.toLowerCase()];
   String englishToSystem(String text) => _convert(text, fromEnglish);
 
   static String _convert(String text, Map<String, String> words) {
@@ -47,7 +50,11 @@ class LanguagePack {
       final token = match.group(0)!;
       if (RegExp(r'^\p{L}|^\p{N}', unicode: true).hasMatch(token)) {
         final result = words[token.toLowerCase()];
-        buffer.write(result == null ? '□' : _case(token, result));
+        buffer.write(
+          result == null
+              ? transcribeName(token) ?? unknownWord(token)
+              : _case(token, result),
+        );
       } else {
         buffer.write(token);
       }
@@ -499,17 +506,22 @@ class LanguagePackStore {
     final pack = LanguageArchive.validate(bytes, engineVersion: engineVersion);
     await root.create(recursive: true);
     final target = _file(pack.languageId);
-    if (await FileSystemEntity.type(target.path, followLinks: false) !=
-        FileSystemEntityType.notFound) {
-      throw const LanguagePackException('Language already installed');
-    }
     final temp = File(
       '${root.path}${Platform.pathSeparator}.${pack.languageId}.${DateTime.now().microsecondsSinceEpoch}.tmp',
     );
     try {
       await temp.writeAsBytes(bytes, flush: true);
-      if (await FileSystemEntity.type(target.path, followLinks: false) !=
-          FileSystemEntityType.notFound) {
+      final type = await FileSystemEntity.type(target.path, followLinks: false);
+      final existing = type == FileSystemEntityType.file
+          ? await load(pack.languageId)
+          : null;
+      if (type != FileSystemEntityType.notFound &&
+          (existing == null ||
+              LanguageArchive._compare(
+                    pack.packageVersion,
+                    existing.packageVersion,
+                  ) <=
+                  0)) {
         throw const LanguagePackException('Language already installed');
       }
       await temp.rename(target.path);

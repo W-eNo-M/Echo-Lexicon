@@ -14,9 +14,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
       GetCommandLineArguments();
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
   FlutterWindow window(project);
-  Win32Window::Point origin(10, 10);
-  Win32Window::Size size(720, 1608);
-  if (!window.Create(L"Echo Lexicon", origin, size)) {
+  if (!window.Create(L"Echo Lexicon")) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

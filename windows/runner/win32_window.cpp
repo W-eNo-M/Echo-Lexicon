@@ -1,6 +1,5 @@
 #include "win32_window.h"
 #include <dwmapi.h>
-#include <flutter_windows.h>
 #include "resource.h"
 namespace {
 #ifndef DWMWA_USE_IMMERSIVE_DARK_MODE
@@ -10,10 +9,30 @@ constexpr const wchar_t kWindowClassName[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
 constexpr const wchar_t kGetPreferredBrightnessRegKey[] =
   L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
 constexpr const wchar_t kGetPreferredBrightnessRegValue[] = L"AppsUseLightTheme";
+constexpr UINT kMoveLeft = 0x1FF0;
+constexpr UINT kMoveRight = 0x2000;
 static int g_active_window_count = 0;
 using EnableNonClientDpiScaling = BOOL __stdcall(HWND hwnd);
-int Scale(int source, double scale_factor) {
-  return static_cast<int>(source * scale_factor);
+bool GetWorkArea(HMONITOR monitor, RECT& work_area) {
+  MONITORINFO info{};
+  info.cbSize = sizeof(info);
+  if (!GetMonitorInfo(monitor, &info)) {
+    return false;
+  }
+  work_area = info.rcWork;
+  return true;
+}
+LONG HorizontalCenter(const RECT& rect) {
+  return rect.left + (rect.right - rect.left) / 2;
+}
+RECT HalfBounds(RECT work_area, bool right_half) {
+  const LONG midpoint = HorizontalCenter(work_area);
+  if (right_half) {
+    work_area.left = midpoint;
+  } else {
+    work_area.right = midpoint;
+  }
+  return work_area;
 }
 void EnableFullDpiSupportIfAvailable(HWND hwnd) {
   HMODULE user32_module = LoadLibraryA("User32.dll");
@@ -76,35 +95,44 @@ Win32Window::~Win32Window() {
   --g_active_window_count;
   Destroy();
 }
-bool Win32Window::Create(const std::wstring& title,
-                         const Point& origin,
-                         const Size& size) {
+bool Win32Window::Create(const std::wstring& title) {
   Destroy();
   const wchar_t* window_class =
       WindowClassRegistrar::GetInstance()->GetWindowClass();
-  const POINT target_point = {static_cast<LONG>(origin.x),
-                              static_cast<LONG>(origin.y)};
-  HMONITOR monitor = MonitorFromPoint(target_point, MONITOR_DEFAULTTONEAREST);
-  UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
-  double scale_factor = dpi / 96.0;
-  const DWORD window_style =
-      WS_OVERLAPPEDWINDOW & ~WS_THICKFRAME & ~WS_MAXIMIZEBOX;
-  RECT window_bounds = {0, 0, Scale(size.width, scale_factor),
-                        Scale(size.height, scale_factor)};
-  if (!AdjustWindowRectExForDpi(&window_bounds, window_style, FALSE, 0, dpi)) {
+  POINT cursor{};
+  GetCursorPos(&cursor);
+  HMONITOR monitor = MonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST);
+  RECT work_area;
+  if (!GetWorkArea(monitor, work_area)) {
     return false;
   }
+  const DWORD window_style = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+  const RECT bounds = HalfBounds(work_area, right_half_);
   HWND window = CreateWindow(
-      window_class, title.c_str(), window_style,
-      Scale(origin.x, scale_factor), Scale(origin.y, scale_factor),
-      window_bounds.right - window_bounds.left,
-      window_bounds.bottom - window_bounds.top,
+      window_class, title.c_str(), window_style, bounds.left, bounds.top,
+      bounds.right - bounds.left, bounds.bottom - bounds.top,
       nullptr, nullptr, GetModuleHandle(nullptr), this);
   if (!window) {
     return false;
   }
+  if (HMENU menu = GetSystemMenu(window, FALSE)) {
+    InsertMenu(menu, SC_CLOSE, MF_BYCOMMAND | MF_STRING, kMoveLeft,
+               L"Move to left half");
+    InsertMenu(menu, SC_CLOSE, MF_BYCOMMAND | MF_STRING, kMoveRight,
+               L"Move to right half");
+    InsertMenu(menu, SC_CLOSE, MF_BYCOMMAND | MF_SEPARATOR, 0, nullptr);
+  }
   UpdateTheme(window);
   return OnCreate();
+}
+void Win32Window::FitToWorkArea(HMONITOR monitor) {
+  RECT work_area;
+  if (GetWorkArea(monitor, work_area)) {
+    const RECT bounds = HalfBounds(work_area, right_half_);
+    SetWindowPos(window_handle_, nullptr, bounds.left, bounds.top,
+                 bounds.right - bounds.left, bounds.bottom - bounds.top,
+                 SWP_NOZORDER | SWP_NOACTIVATE);
+  }
 }
 bool Win32Window::Show() {
   return ShowWindow(window_handle_, SW_SHOWNORMAL);
@@ -138,15 +166,54 @@ Win32Window::MessageHandler(HWND hwnd,
         PostQuitMessage(0);
       }
       return 0;
-    case WM_DPICHANGED: {
-      auto newRectSize = reinterpret_cast<RECT*>(lparam);
-      LONG newWidth = newRectSize->right - newRectSize->left;
-      LONG newHeight = newRectSize->bottom - newRectSize->top;
-      SetWindowPos(hwnd, nullptr, newRectSize->left, newRectSize->top, newWidth,
-                   newHeight, SWP_NOZORDER | SWP_NOACTIVATE);
+    case WM_SYSCOMMAND:
+      switch (wparam & 0xFFF0) {
+        case kMoveLeft:
+        case kMoveRight:
+          right_half_ = (wparam & 0xFFF0) == kMoveRight;
+          FitToWorkArea(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST));
+          return 0;
+        case SC_SIZE:
+        case SC_MAXIMIZE:
+          return 0;
+      }
+      break;
+    case WM_ENTERSIZEMOVE:
+      moving_ = true;
+      break;
+    case WM_EXITSIZEMOVE: {
+      moving_ = false;
+      HMONITOR monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+      RECT bounds;
+      RECT work_area;
+      if (GetWindowRect(hwnd, &bounds) && GetWorkArea(monitor, work_area)) {
+        right_half_ = HorizontalCenter(bounds) >= HorizontalCenter(work_area);
+      }
+      FitToWorkArea(monitor);
       return 0;
     }
+    case WM_DPICHANGED:
+      if (!moving_ && !minimized_) {
+        const auto* suggested = reinterpret_cast<const RECT*>(lparam);
+        FitToWorkArea(MonitorFromRect(suggested, MONITOR_DEFAULTTONEAREST));
+      }
+      return 0;
+    case WM_SETTINGCHANGE:
+      if (wparam != SPI_SETWORKAREA) {
+        break;
+      }
+      [[fallthrough]];
+    case WM_DISPLAYCHANGE:
+      if (!moving_ && !minimized_) {
+        FitToWorkArea(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST));
+      }
+      break;
     case WM_SIZE: {
+      const bool restored = minimized_ && wparam == SIZE_RESTORED;
+      minimized_ = wparam == SIZE_MINIMIZED;
+      if (restored) {
+        FitToWorkArea(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST));
+      }
       RECT rect = GetClientArea();
       if (child_content_ != nullptr) {
         MoveWindow(child_content_, rect.left, rect.top, rect.right - rect.left,

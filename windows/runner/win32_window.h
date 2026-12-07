@@ -1,25 +1,12 @@
 #ifndef RUNNER_WIN32_WINDOW_H_
 #define RUNNER_WIN32_WINDOW_H_
 #include <windows.h>
-#include <functional>
-#include <memory>
 #include <string>
 class Win32Window {
  public:
-  struct Point {
-    unsigned int x;
-    unsigned int y;
-    Point(unsigned int x, unsigned int y) : x(x), y(y) {}
-  };
-  struct Size {
-    unsigned int width;
-    unsigned int height;
-    Size(unsigned int width, unsigned int height)
-        : width(width), height(height) {}
-  };
   Win32Window();
   virtual ~Win32Window();
-  bool Create(const std::wstring& title, const Point& origin, const Size& size);
+  bool Create(const std::wstring& title);
   bool Show();
   void Destroy();
   void SetChildContent(HWND content);
@@ -41,7 +28,11 @@ class Win32Window {
                                   LPARAM const lparam) noexcept;
   static Win32Window* GetThisFromHandle(HWND const window) noexcept;
   static void UpdateTheme(HWND const window);
+  void FitToWorkArea(HMONITOR monitor);
   bool quit_on_close_ = false;
+  bool right_half_ = true;
+  bool moving_ = false;
+  bool minimized_ = false;
   HWND window_handle_ = nullptr;
   HWND child_content_ = nullptr;
 };
