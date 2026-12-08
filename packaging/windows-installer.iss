@@ -1,7 +1,7 @@
 [Setup]
 AppId=EchoLexicon
 AppName=Echo Lexicon
-AppVersion=1.1.0
+AppVersion=0.1.0-alpha.1
 DefaultDirName={localappdata}\Programs\Echo Lexicon
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible

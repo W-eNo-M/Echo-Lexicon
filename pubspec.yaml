@@ -1,7 +1,7 @@
 name: echo_lexicon
 description: Offline Skyrim language lexicon for Windows and Android.
 publish_to: none
-version: 1.0.0+1
+version: 0.1.0-alpha.1+1
 
 environment:
   sdk: ^3.14.2
