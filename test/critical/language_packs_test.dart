@@ -4,8 +4,49 @@ import 'package:echo_lexicon/language_packs/language_archive.dart';
 import 'package:echo_lexicon/translation_engine/dovahzul_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'paragraph_samples.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'all three supplied paragraphs produce runes and preserve names',
+    () async {
+      final engine = await DovahzulEngine.load();
+      for (final entry in paragraphSamples.entries) {
+        final pack = entry.key == 'en-US'
+            ? null
+            : LanguageArchive.validate(
+                await File('language_packs/${entry.key}.zip').readAsBytes(),
+                engineVersion: '1.0.0',
+              );
+        final transcription = engine.transcribeEnglish(
+          entry.value,
+          lookupSource: pack?.lookupSystemWord,
+        );
+        expect(transcription, contains('Emma'), reason: entry.key);
+        expect(transcription, contains('Lukas'), reason: entry.key);
+        expect(transcription, contains('praadnepiin'), reason: entry.key);
+        expect(
+          transcription
+              .split(RegExp(r'\s+'))
+              .where((word) => !word.contains('□'))
+              .length,
+          greaterThan(entry.value.split(RegExp(r'\s+')).length * .70),
+          reason: entry.key,
+        );
+        expect(
+          engine.codec
+              .encode(transcription)
+              .runes
+              .where((c) => c >= 0xe000 && c <= 0xe021)
+              .length,
+          greaterThan(250),
+          reason: entry.key,
+        );
+      }
+    },
+  );
 
   for (final locale in ['ru-RU', 'de-DE']) {
     test('$locale archive validates and installs through the store', () async {

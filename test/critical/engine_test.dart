@@ -53,7 +53,13 @@ void main() {
     );
     expect(engine.fromEnglish('дракон, dragon').transcription, '□□□□□□, dovah');
     expect(engine.fromDovahzul('дова!'), '□□□□!');
-    expect(engine.fromEnglish('the').transcription, '□□□');
+    expect(engine.fromEnglish('the').transcription, 'fin');
+    final sentence = engine.transcribeEnglish(
+      'The morning sun rose slowly over the quiet town. Birds sang in the trees.',
+    );
+    expect(sentence, startsWith('fin feyl krein alok'));
+    expect(sentence, isNot(contains('□')));
+    expect(engine.transcribeEnglish('A rose'), 'aan peyt');
     expect(
       engine.runesFromEditedTranscription('aa u\'u uu 🐉!'),
       '${String.fromCharCode(0xe001)} ${String.fromCharCode(0xe01b)} ${String.fromCharCode(0xe01b)} □!',

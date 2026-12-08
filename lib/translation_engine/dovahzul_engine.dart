@@ -302,23 +302,80 @@ class DovahzulEngine {
     return output.toString();
   }
 
+  static const _englishForms = {
+    'a': 'an',
+    'slowly': 'slow',
+    'casting': 'cast',
+    'rooftops': 'roof',
+    'gently': 'gentle',
+    'waking': 'wake',
+    'streets': 'street',
+    'birds': 'bird',
+    'sang': 'sing',
+    'cheerfully': 'cheerful',
+    'trees': 'tree',
+    'melodies': 'melody',
+    'drifting': 'drift',
+    'moved': 'move',
+    'quietly': 'quiet',
+    'leaves': 'leaf',
+    'sidewalks': 'walkway',
+    'opened': 'open',
+    'letting': 'let',
+    'poured': 'pour',
+    'prepared': 'prepare',
+    'unlocked': 'unlock',
+    'children': 'child',
+    'gathered': 'gather',
+    'books': 'book',
+    'came': 'come',
+    'sounds': 'sound',
+    'footsteps': 'footstep',
+    'greetings': 'greeting',
+    'felt': 'feel',
+    'beginning': 'begin',
+    'mornings': 'morning',
+    'making': 'make',
+    'risen': 'rise',
+  };
+
+  static const _preferred = {
+    'the': 'fin',
+    'sun': 'krein',
+    'quiet': 'stiildus',
+    'calm': 'stiildus',
+    'cast': 'fustum',
+    'of': 'se',
+    'door': 'miiraad',
+    'shop': 'jag',
+  };
+
   String transcribeEnglish(
     String text, {
     String? Function(String)? lookupSource,
-  }) => _convert(text, (token) {
-    final english = lookupSource == null ? token : lookupSource(token);
-    final word = english?.toLowerCase().replaceAll('’', "'");
-    if (english != null && word != null && RuneCodec._latin.hasMatch(english)) {
-      final translation = _forwardWord(word);
-      if (translation != unknownElement) return translation;
-    }
-    final name =
-        (lookupSource != null ? english != null : _english.containsKey(word))
-        ? null
-        : transcribeName(token);
-    if (name == null) return unknownWord(token);
-    return name.replaceAll('C', 'K').replaceAll('c', 'k');
-  });
+  }) {
+    final risingSun = RegExp(r'\b(sun\s+)rose\b', caseSensitive: false);
+    final input = lookupSource == null
+        ? text.replaceAllMapped(risingSun, (m) => '${m[1]}rise')
+        : text;
+    return _convert(input, (token) {
+      final english = lookupSource == null ? token : lookupSource(token);
+      final word = english?.toLowerCase().replaceAll('’', "'");
+      if (english != null &&
+          word != null &&
+          RuneCodec._latin.hasMatch(english)) {
+        final lemma = _englishForms[word] ?? word;
+        final translation = _preferred[lemma] ?? _forwardWord(lemma);
+        if (translation != unknownElement) return translation;
+      }
+      final name =
+          (lookupSource != null ? english != null : _english.containsKey(word))
+          ? null
+          : transcribeName(token);
+      if (name == null) return unknownWord(token);
+      return name.replaceAll('C', 'K').replaceAll('c', 'k');
+    });
+  }
 
   TranslationResult fromEnglish(String text) {
     final transcription = transcribeEnglish(text);

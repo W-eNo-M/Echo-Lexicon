@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:echo_lexicon/ui/lexicon_app.dart';
 import 'package:echo_lexicon/ui/lexicon_services.dart';
@@ -28,7 +29,24 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(EchoLexiconApp(services: _Services()));
+      String? copied;
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        if (call.method == 'Clipboard.getData') return {'text': copied};
+        if (call.method == 'Clipboard.hasStrings') {
+          return {'value': copied?.isNotEmpty ?? false};
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      final services = _Services();
+      await tester.pumpWidget(EchoLexiconApp(services: services));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('selectDovahzul')));
       await tester.pumpAndSettle();
@@ -36,6 +54,38 @@ void main() {
       await tester.pump(const Duration(milliseconds: 150));
       await tester.pumpAndSettle();
       expect(find.text('dovah'), findsOneWidget);
+      final runeCopy = find.byKey(const Key('copyRuneCodesButton'));
+      await tester.ensureVisible(runeCopy);
+      await tester.tap(runeCopy);
+      await tester.pumpAndSettle();
+      expect(
+        (await Clipboard.getData(Clipboard.kTextPlain))?.text,
+        'U+E004U+E013U+E01DU+E000U+E00A',
+      );
+      final runeOutput = find.byKey(const Key('runeResult'));
+      await tester.tap(runeOutput);
+      final editable = tester.widget<EditableText>(
+        find.descendant(of: runeOutput, matching: find.byType(EditableText)),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.home);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      expect(
+        editable.controller.selection,
+        const TextSelection(baseOffset: 1, extentOffset: 3),
+      );
+      copied = null;
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(
+        (await Clipboard.getData(Clipboard.kTextPlain))?.text,
+        'U+E013U+E01D',
+      );
       await tester.enterText(find.byKey(const Key('transcriptionField')), 'Ж');
       await tester.pumpAndSettle();
       expect(find.text('□'), findsOneWidget);

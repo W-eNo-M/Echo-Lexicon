@@ -21,6 +21,7 @@ class Win32Window {
   virtual bool OnCreate();
   virtual void OnDestroy();
  private:
+  enum class SnapPosition { kLeft, kCenter, kRight };
   friend class WindowClassRegistrar;
   static LRESULT CALLBACK WndProc(HWND const window,
                                   UINT const message,
@@ -28,9 +29,10 @@ class Win32Window {
                                   LPARAM const lparam) noexcept;
   static Win32Window* GetThisFromHandle(HWND const window) noexcept;
   static void UpdateTheme(HWND const window);
+  RECT SnapBounds(const RECT& work_area) const;
   void FitToWorkArea(HMONITOR monitor);
   bool quit_on_close_ = false;
-  bool right_half_ = true;
+  SnapPosition snap_position_ = SnapPosition::kRight;
   bool moving_ = false;
   bool minimized_ = false;
   HWND window_handle_ = nullptr;

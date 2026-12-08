@@ -222,6 +222,80 @@ EXTRA = {
               'welcome': 'willkommen', 'victory': 'Sieg', 'quest': 'Aufgabe',
               'sword': 'Schwert', 'shield': 'Schild', 'castle': 'Burg', 'village': 'Dorf'},
 }
+PARAGRAPH_WORDS = {
+    'ru-RU': {
+        'morning': 'утро', 'slow': 'медленный', 'rise': 'подниматься', 'quiet': 'тихий',
+        'town': 'городок', 'cast': 'отбрасывать', 'warm': 'тёплый', 'golden': 'золотой',
+        'roof': 'крыша', 'gentle': 'мягкий', 'wake': 'будить', 'street': 'улица',
+        'below': 'внизу', 'sing': 'петь', 'cheerful': 'весёлый', 'tree': 'дерево',
+        'melody': 'мелодия', 'drift': 'плыть', 'cool': 'прохладный', 'fresh': 'свежий',
+        'air': 'воздух', 'breeze': 'ветерок', 'move': 'двигаться', 'empty': 'пустой',
+        'rustle': 'шелестеть', 'leaf': 'лист', 'walkway': 'тротуар', 'open': 'открывать',
+        'window': 'окно', 'let': 'позволять', 'fill': 'наполнять', 'home': 'жилище',
+        'pour': 'наливать', 'hot': 'горячий', 'cup': 'чашка', 'coffee': 'кофе',
+        'prepare': 'готовиться', 'unlock': 'отпирать', 'door': 'дверь', 'shop': 'лавка',
+        'gather': 'собирать', 'gradually': 'постепенно', 'familiar': 'знакомый',
+        'sound': 'звук', 'footstep': 'шаг', 'friendly': 'дружеский', 'greeting': 'приветствие',
+        'feel': 'чувствовать', 'simple': 'простой', 'peaceful': 'мирный', 'begin': 'начинать',
+        'ordinary': 'обычный', 'calm': 'спокойный', 'hope': 'надежда', 'full': 'полный',
+        'somehow': 'как-то', 'everything': 'всё', 'across': 'поперёк', 'along': 'вдоль',
+        'over': 'над', 'while': 'пока',
+    },
+    'de-DE': {
+        'morning': 'Morgen', 'slow': 'langsam', 'rise': 'steigen', 'quiet': 'still',
+        'town': 'Kleinstadt', 'cast': 'werfen', 'warm': 'warm', 'golden': 'golden',
+        'roof': 'Dach', 'gentle': 'sanft', 'wake': 'wecken', 'street': 'Straße',
+        'below': 'darunter', 'sing': 'singen', 'cheerful': 'fröhlich', 'tree': 'Baum',
+        'melody': 'Melodie', 'drift': 'treiben', 'cool': 'kühl', 'fresh': 'frisch',
+        'air': 'Luft', 'breeze': 'Brise', 'move': 'bewegen', 'empty': 'leer',
+        'rustle': 'rascheln', 'leaf': 'Blatt', 'walkway': 'Bürgersteig', 'open': 'öffnen',
+        'window': 'Fenster', 'let': 'lassen', 'fill': 'füllen', 'home': 'Heim',
+        'pour': 'gießen', 'hot': 'heiß', 'cup': 'Tasse', 'coffee': 'Kaffee',
+        'prepare': 'vorbereiten', 'unlock': 'aufschließen', 'door': 'Tür', 'shop': 'Laden',
+        'gather': 'sammeln', 'gradually': 'allmählich', 'familiar': 'vertraut',
+        'sound': 'Geräusch', 'footstep': 'Schritt', 'friendly': 'freundlich', 'greeting': 'Gruß',
+        'feel': 'fühlen', 'simple': 'einfach', 'peaceful': 'friedlich', 'begin': 'beginnen',
+        'ordinary': 'gewöhnlich', 'calm': 'ruhig', 'hope': 'Hoffnung', 'full': 'voll',
+        'somehow': 'irgendwie', 'everything': 'alles', 'along': 'entlang', 'over': 'über',
+        'while': 'während',
+    },
+}
+PARAGRAPH_FORMS = {
+    'ru-RU': {
+        'morning': 'утреннее утренний утра утр', 'slow': 'медленно', 'rise': 'поднималось',
+        'quiet': 'тихим тихо тихой', 'cast': 'отбрасывая', 'warm': 'тёплый теплый',
+        'golden': 'золотой', 'roof': 'крыши', 'gentle': 'мягко лёгкий легкий', 'wake': 'будя',
+        'street': 'улицы улицам', 'bird': 'птицы', 'sing': 'пели', 'cheerful': 'весело',
+        'tree': 'деревьях', 'melody': 'мелодии', 'drift': 'плыли', 'cool': 'прохладном',
+        'fresh': 'свежем', 'air': 'воздухе', 'move': 'гулял', 'empty': 'пустым',
+        'rustle': 'шелестел', 'leaf': 'листьями', 'walkway': 'тротуаров',
+        'open': 'открыла', 'let': 'впуская', 'pour': 'налила', 'hot': 'горячую',
+        'cup': 'чашку', 'prepare': 'готовясь', 'new': 'новому', 'unlock': 'отпер',
+        'small': 'маленькой', 'shop': 'лавки', 'child': 'дети', 'gather': 'собирали',
+        'familiar': 'знакомыми', 'sound': 'звуками', 'footstep': 'шагов',
+        'friendly': 'дружеских', 'greeting': 'приветствий', 'simple': 'простое',
+        'peaceful': 'мирное', 'begin': 'начало', 'ordinary': 'обычных',
+        'calm': 'спокойным', 'full': 'полным', 'hope': 'надежды', 'their': 'их',
+        'her': 'её ее', 'be': 'было',
+    },
+    'de-DE': {
+        'sun': 'morgensonne', 'rise': 'stieg', 'quiet': 'stillen leise stiller',
+        'cast': 'warf', 'warm': 'warmes', 'golden': 'goldenes', 'roof': 'dächer daecher',
+        'wake': 'weckte erwachte', 'street': 'straßen strassen', 'bird': 'vögel voegel',
+        'sing': 'sangen', 'tree': 'bäumen baeumen', 'melody': 'melodien', 'drift': 'zogen',
+        'cool': 'kühle kuehle', 'fresh': 'frische', 'gentle': 'leichte',
+        'empty': 'leeren', 'move': 'wehte', 'leaf': 'blätter blaetter',
+        'rustle': 'raschelte', 'open': 'öffnete oeffnete', 'let': 'ließ liess',
+        'air': 'morgenluft', 'pour': 'goss', 'hot': 'heiße heisse', 'new': 'neuen',
+        'prepare': 'vorbereitete', 'small': 'kleinen', 'shop': 'ladens', 'child': 'kinder',
+        'gather': 'sammelten', 'familiar': 'vertrauten', 'sound': 'geräuschen geraeuschen',
+        'footstep': 'schritten', 'friendly': 'freundlichen', 'greeting': 'grüßen gruessen',
+        'feel': 'fühlte fuehlte', 'simple': 'einfacher', 'peaceful': 'friedlicher',
+        'begin': 'anfang', 'ordinary': 'gewöhnlichen gewoehnlichen', 'full': 'voller',
+        'the': 'die den dem des', 'an': 'eine einen einer eines einem',
+        'her': 'ihr', 'his': 'seines',
+    },
+}
 LICENSE = 'Created for Echo Lexicon; free to use and redistribute with this application'
 
 META = {
@@ -249,10 +323,10 @@ def payload(value):
 
 def write_archive(locale, keys):
     ui = {key: UI[locale][key] for key in keys}
-    words = WORDS[locale] | EXTRA[locale]
+    words = WORDS[locale] | EXTRA[locale] | PARAGRAPH_WORDS[locale]
     from_english = dict(words)
     to_english = reverse(words)
-    for english, variants in ALIASES[locale].items():
+    for english, variants in [*ALIASES[locale].items(), *PARAGRAPH_FORMS[locale].items()]:
         for variant in variants.split():
             to_english.setdefault(variant, english)
     files = {
@@ -265,7 +339,7 @@ def write_archive(locale, keys):
     manifest = {
         'languageId': locale,
         'displayName': display,
-        'packageVersion': '1.1.0',
+        'packageVersion': '1.2.0',
         'schemaVersion': 1,
         'minEngineVersion': ENGINE_VERSION,
         'maxEngineVersion': ENGINE_VERSION,

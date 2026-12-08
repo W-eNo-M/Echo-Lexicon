@@ -11,6 +11,7 @@ constexpr const wchar_t kGetPreferredBrightnessRegKey[] =
 constexpr const wchar_t kGetPreferredBrightnessRegValue[] = L"AppsUseLightTheme";
 constexpr UINT kMoveLeft = 0x1FF0;
 constexpr UINT kMoveRight = 0x2000;
+constexpr UINT kMoveCenter = 0x2010;
 static int g_active_window_count = 0;
 using EnableNonClientDpiScaling = BOOL __stdcall(HWND hwnd);
 bool GetWorkArea(HMONITOR monitor, RECT& work_area) {
@@ -24,15 +25,6 @@ bool GetWorkArea(HMONITOR monitor, RECT& work_area) {
 }
 LONG HorizontalCenter(const RECT& rect) {
   return rect.left + (rect.right - rect.left) / 2;
-}
-RECT HalfBounds(RECT work_area, bool right_half) {
-  const LONG midpoint = HorizontalCenter(work_area);
-  if (right_half) {
-    work_area.left = midpoint;
-  } else {
-    work_area.right = midpoint;
-  }
-  return work_area;
 }
 void EnableFullDpiSupportIfAvailable(HWND hwnd) {
   HMODULE user32_module = LoadLibraryA("User32.dll");
@@ -107,7 +99,7 @@ bool Win32Window::Create(const std::wstring& title) {
     return false;
   }
   const DWORD window_style = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
-  const RECT bounds = HalfBounds(work_area, right_half_);
+  const RECT bounds = SnapBounds(work_area);
   HWND window = CreateWindow(
       window_class, title.c_str(), window_style, bounds.left, bounds.top,
       bounds.right - bounds.left, bounds.bottom - bounds.top,
@@ -117,18 +109,36 @@ bool Win32Window::Create(const std::wstring& title) {
   }
   if (HMENU menu = GetSystemMenu(window, FALSE)) {
     InsertMenu(menu, SC_CLOSE, MF_BYCOMMAND | MF_STRING, kMoveLeft,
-               L"Move to left half");
+               L"Move left");
+    InsertMenu(menu, SC_CLOSE, MF_BYCOMMAND | MF_STRING, kMoveCenter,
+               L"Move to center");
     InsertMenu(menu, SC_CLOSE, MF_BYCOMMAND | MF_STRING, kMoveRight,
-               L"Move to right half");
+               L"Move right");
     InsertMenu(menu, SC_CLOSE, MF_BYCOMMAND | MF_SEPARATOR, 0, nullptr);
   }
   UpdateTheme(window);
   return OnCreate();
 }
+RECT Win32Window::SnapBounds(const RECT& work_area) const {
+  const LONG work_width = work_area.right - work_area.left;
+  const LONG width = work_width / 3;
+  LONG left = work_area.left;
+  switch (snap_position_) {
+    case SnapPosition::kLeft:
+      break;
+    case SnapPosition::kCenter:
+      left += (work_width - width) / 2;
+      break;
+    case SnapPosition::kRight:
+      left = work_area.right - width;
+      break;
+  }
+  return RECT{left, work_area.top, left + width, work_area.bottom};
+}
 void Win32Window::FitToWorkArea(HMONITOR monitor) {
   RECT work_area;
   if (GetWorkArea(monitor, work_area)) {
-    const RECT bounds = HalfBounds(work_area, right_half_);
+    const RECT bounds = SnapBounds(work_area);
     SetWindowPos(window_handle_, nullptr, bounds.left, bounds.top,
                  bounds.right - bounds.left, bounds.bottom - bounds.top,
                  SWP_NOZORDER | SWP_NOACTIVATE);
@@ -169,15 +179,22 @@ Win32Window::MessageHandler(HWND hwnd,
     case WM_SYSCOMMAND:
       switch (wparam & 0xFFF0) {
         case kMoveLeft:
+          snap_position_ = SnapPosition::kLeft;
+          break;
+        case kMoveCenter:
+          snap_position_ = SnapPosition::kCenter;
+          break;
         case kMoveRight:
-          right_half_ = (wparam & 0xFFF0) == kMoveRight;
-          FitToWorkArea(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST));
-          return 0;
+          snap_position_ = SnapPosition::kRight;
+          break;
         case SC_SIZE:
         case SC_MAXIMIZE:
           return 0;
+        default:
+          return DefWindowProc(hwnd, message, wparam, lparam);
       }
-      break;
+      FitToWorkArea(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST));
+      return 0;
     case WM_ENTERSIZEMOVE:
       moving_ = true;
       break;
@@ -187,7 +204,15 @@ Win32Window::MessageHandler(HWND hwnd,
       RECT bounds;
       RECT work_area;
       if (GetWindowRect(hwnd, &bounds) && GetWorkArea(monitor, work_area)) {
-        right_half_ = HorizontalCenter(bounds) >= HorizontalCenter(work_area);
+        const LONG center = HorizontalCenter(bounds);
+        const LONG third = (work_area.right - work_area.left) / 3;
+        if (center < work_area.left + third) {
+          snap_position_ = SnapPosition::kLeft;
+        } else if (center >= work_area.right - third) {
+          snap_position_ = SnapPosition::kRight;
+        } else {
+          snap_position_ = SnapPosition::kCenter;
+        }
       }
       FitToWorkArea(monitor);
       return 0;

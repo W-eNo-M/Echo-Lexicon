@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../translation_engine/dovahzul_engine.dart';
@@ -202,6 +203,63 @@ class _LexiconHomeState extends State<LexiconHome> {
     }
   }
 
+  void _copyRunes(String text) {
+    if (text.isEmpty) return;
+    unawaited(
+      _runAction(() async {
+        await _services.copyText(RuneCodec.clipboardCodes(text));
+      }),
+    );
+  }
+
+  Widget _runeOutput(String text, Key? key, TextStyle style) {
+    var selection = const TextSelection.collapsed(offset: 0);
+    void copySelection() {
+      final selected =
+          selection.isValid &&
+              !selection.isCollapsed &&
+              selection.end <= text.length
+          ? selection.textInside(text)
+          : text;
+      _copyRunes(selected);
+    }
+
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyC, control: true):
+            copySelection,
+        const SingleActivator(LogicalKeyboardKey.insert, control: true):
+            copySelection,
+      },
+      child: SelectableText(
+        text,
+        key: key,
+        style: style,
+        onSelectionChanged: (value, _) => selection = value,
+        contextMenuBuilder: (context, state) =>
+            AdaptiveTextSelectionToolbar.buttonItems(
+              anchors: state.contextMenuAnchors,
+              buttonItems: [
+                for (final item in state.contextMenuButtonItems)
+                  if (item.type == ContextMenuButtonType.copy)
+                    ContextMenuButtonItem(
+                      type: item.type,
+                      onPressed: () {
+                        final selected = state.textEditingValue.selection;
+                        if (selected.isValid && !selected.isCollapsed) {
+                          _copyRunes(selected.textInside(text));
+                        }
+                        state.hideToolbar();
+                      },
+                    )
+                  else
+                    item,
+              ],
+            ),
+      ),
+    );
+  }
+
   Future<void> _refreshLanguages() async {
     final languages = await _services.installedLanguages();
     final selected = await _services.selectedLanguageId();
@@ -223,6 +281,7 @@ class _LexiconHomeState extends State<LexiconHome> {
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xff20211c),
+        scrollable: true,
         title: Text(_t('welcome'), style: const TextStyle(color: _paper)),
         content: Text(
           _t('firstRunBody'),
@@ -272,20 +331,26 @@ class _LexiconHomeState extends State<LexiconHome> {
         children: [
           const Positioned.fill(child: _StoneBackdrop()),
           SafeArea(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 460),
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: ScaleTransition(
-                  scale: Tween<double>(begin: .94, end: 1).animate(animation),
-                  child: child,
+            child: LayoutBuilder(
+              builder: (context, constraints) => AnimatedSwitcher(
+                duration: const Duration(milliseconds: 460),
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: ScaleTransition(
+                    scale: Tween<double>(begin: .94, end: 1).animate(animation),
+                    child: child,
+                  ),
                 ),
-              ),
-              child: KeyedSubtree(
-                key: ValueKey(_translated),
-                child: _translated
-                    ? _translationView(scale)
-                    : _selectorView(scale),
+                child: KeyedSubtree(
+                  key: ValueKey(_translated),
+                  child: _translated
+                      ? _translationView(
+                          _fitScale(scale, constraints.maxHeight, 900),
+                        )
+                      : _selectorView(
+                          _fitScale(scale, constraints.maxHeight, 1000),
+                        ),
+                ),
               ),
             ),
           ),
@@ -352,17 +417,24 @@ class _LexiconHomeState extends State<LexiconHome> {
             top: 0,
             bottom: 0,
             width: size.width * .78,
-            child: SafeArea(child: _settingsPanel(scale)),
+            child: SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) => _settingsPanel(
+                  _fitScale(scale, constraints.maxHeight, 650),
+                ),
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _selectorView(double scale) => LayoutBuilder(
-    builder: (context, constraints) => SingleChildScrollView(
-      child: SizedBox(
-        height: constraints.maxHeight < 650 ? 650 : constraints.maxHeight,
+  Widget _selectorView(double scale) => CustomScrollView(
+    primary: false,
+    slivers: [
+      SliverFillRemaining(
+        hasScrollBody: false,
         child: Column(
           children: [
             const Spacer(),
@@ -405,9 +477,11 @@ class _LexiconHomeState extends State<LexiconHome> {
                   75 * scale,
                   14 * scale,
                 ),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 94 * scale,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minWidth: double.infinity,
+                    minHeight: (94 * scale).clamp(48.0, double.infinity),
+                  ),
                   child: OutlinedButton(
                     key: Key(
                       'select${name[0].toUpperCase()}${name.substring(1)}',
@@ -424,14 +498,22 @@ class _LexiconHomeState extends State<LexiconHome> {
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(_t(name), style: _heading(30 * scale)),
+                        Text(
+                          _t(name),
+                          style: _heading(30 * scale),
+                          textAlign: TextAlign.center,
+                        ),
                         if (name != 'dovahzul')
                           Text(
                             _t('soon'),
                             style: TextStyle(
                               color: _gold,
-                              fontSize: 15 * scale,
+                              fontSize: (15 * scale).clamp(
+                                11.0,
+                                double.infinity,
+                              ),
                             ),
                           ),
                       ],
@@ -445,7 +527,7 @@ class _LexiconHomeState extends State<LexiconHome> {
           ],
         ),
       ),
-    ),
+    ],
   );
 
   Widget _translationView(double scale) => Column(
@@ -460,7 +542,7 @@ class _LexiconHomeState extends State<LexiconHome> {
         },
         child: Column(
           children: [
-            SizedBox(height: 55 * scale),
+            SizedBox(height: 48 * scale),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -469,7 +551,7 @@ class _LexiconHomeState extends State<LexiconHome> {
                 _indicator(1, scale),
               ],
             ),
-            SizedBox(height: 18 * scale),
+            SizedBox(height: 8 * scale),
             Text(_t('dovahzul'), style: _heading(55 * scale)),
             _ornament(scale),
             SizedBox(height: 18 * scale),
@@ -503,19 +585,23 @@ class _LexiconHomeState extends State<LexiconHome> {
       key: Key('pageIndicator$index'),
       onTap: () => _setPage(index),
       borderRadius: BorderRadius.circular(30),
-      child: Container(
-        height: 18 * scale,
-        width: 41 * scale,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(30),
-          color: _page == index ? _gold : Colors.transparent,
-          border: Border.all(color: _gold),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+        child: Container(
+          height: 18 * scale,
+          width: 41 * scale,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(30),
+            color: _page == index ? _gold : Colors.transparent,
+            border: Border.all(color: _gold),
+          ),
         ),
       ),
     ),
   );
 
   Widget _forwardPage(double scale) => ListView(
+    primary: false,
     padding: EdgeInsets.fromLTRB(55 * scale, 0, 55 * scale, 30 * scale),
     children: [
       _textBlock(
@@ -541,13 +627,14 @@ class _LexiconHomeState extends State<LexiconHome> {
         value: _runes,
         valueKey: const Key('runeResult'),
         rune: true,
-        copy: () => RuneCodec.clipboardCodes(_runes),
+        copy: () => _runes,
         copyCodePoints: true,
       ),
     ],
   );
 
   Widget _reversePage(double scale) => ListView(
+    primary: false,
     padding: EdgeInsets.fromLTRB(55 * scale, 0, 55 * scale, 30 * scale),
     children: [
       _textBlock(
@@ -598,7 +685,7 @@ class _LexiconHomeState extends State<LexiconHome> {
                   padding: EdgeInsets.fromLTRB(
                     15 * scale,
                     9 * scale,
-                    45 * scale,
+                    (45 * scale).clamp(52.0, double.infinity),
                     9 * scale,
                   ),
                   child: controller != null
@@ -615,11 +702,17 @@ class _LexiconHomeState extends State<LexiconHome> {
                           textAlignVertical: TextAlignVertical.top,
                         )
                       : SingleChildScrollView(
-                          child: SelectableText(
-                            value ?? '',
-                            key: valueKey,
-                            style: _fieldStyle(scale, rune),
-                          ),
+                          child: copyCodePoints
+                              ? _runeOutput(
+                                  value ?? '',
+                                  valueKey,
+                                  _fieldStyle(scale, rune),
+                                )
+                              : SelectableText(
+                                  value ?? '',
+                                  key: valueKey,
+                                  style: _fieldStyle(scale, rune),
+                                ),
                         ),
                 ),
               ),
@@ -630,13 +723,21 @@ class _LexiconHomeState extends State<LexiconHome> {
                   tooltip: copyCodePoints
                       ? _t('copyRuneCodes')
                       : '${_t('copy')} $label',
-                  key: Key('copy${label.replaceAll(RegExp(r'[^A-Za-z]'), '')}'),
+                  key: copyCodePoints
+                      ? const Key('copyRuneCodesButton')
+                      : Key(
+                          'copy${label.replaceAll(RegExp(r'[^A-Za-z]'), '')}',
+                        ),
                   icon: Icon(
                     Icons.copy_outlined,
                     size: 22 * scale,
                     color: _gold,
                   ),
-                  onPressed: () => _runAction(() => _services.copyText(copy())),
+                  onPressed: copyCodePoints
+                      ? (value?.isEmpty ?? true)
+                            ? null
+                            : () => _copyRunes(copy())
+                      : () => _runAction(() => _services.copyText(copy())),
                 ),
               ),
             ],
@@ -663,67 +764,91 @@ class _LexiconHomeState extends State<LexiconHome> {
             icon: const Icon(Icons.close, color: _paper),
           ),
         ),
-        Text(_t('settings'), style: _heading(44 * scale)),
-        _ornament(scale),
         Expanded(
-          child: ListView(
-            padding: EdgeInsets.symmetric(horizontal: 22 * scale),
-            children: [
-              SizedBox(height: 30 * scale),
-              Text(_t('systemLanguage'), style: _heading(26 * scale)),
-              DropdownButton<String>(
-                key: const Key('systemLanguage'),
-                value: _languages.any((item) => item.id == _languageId)
-                    ? _languageId
-                    : 'en-US',
-                isExpanded: true,
-                dropdownColor: const Color(0xff29291f),
-                items: _languages
-                    .map(
-                      (item) => DropdownMenuItem(
-                        value: item.id,
-                        child: Text(item.name),
+          child: CustomScrollView(
+            primary: false,
+            slivers: [
+              SliverToBoxAdapter(
+                child: Column(
+                  children: [
+                    Text(_t('settings'), style: _heading(44 * scale)),
+                    _ornament(scale),
+                  ],
+                ),
+              ),
+              SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: 22 * scale),
+                sliver: SliverList.list(
+                  children: [
+                    SizedBox(height: 30 * scale),
+                    Text(_t('systemLanguage'), style: _heading(26 * scale)),
+                    DropdownButton<String>(
+                      key: const Key('systemLanguage'),
+                      value: _languages.any((item) => item.id == _languageId)
+                          ? _languageId
+                          : 'en-US',
+                      isExpanded: true,
+                      dropdownColor: const Color(0xff29291f),
+                      items: _languages
+                          .map(
+                            (item) => DropdownMenuItem(
+                              value: item.id,
+                              child: Text(item.name),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (id) {
+                        if (id == null) return;
+                        _runAction(() async {
+                          await _services.selectLanguage(id);
+                          await _refreshLanguages();
+                        });
+                      },
+                    ),
+                    const Divider(color: _edge),
+                    _settingAction(
+                      Icons.download_outlined,
+                      _t('downloadArchive'),
+                      () => _runAction(_services.openArchiveDirectory),
+                    ),
+                    _settingAction(
+                      Icons.archive_outlined,
+                      _t('installArchive'),
+                      () => _runAction(() async {
+                        await _services.installArchive();
+                        await _refreshLanguages();
+                      }),
+                    ),
+                    _settingAction(
+                      Icons.delete_outline,
+                      _t('removeArchive'),
+                      _showRemoveArchive,
+                    ),
+                    _settingAction(Icons.info_outline, _t('about'), _showAbout),
+                  ],
+                ),
+              ),
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Divider(color: _edge),
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: () => _runAction(_services.openRepository),
+                        icon: const Icon(Icons.link),
+                        label: Text(_t('repository')),
                       ),
-                    )
-                    .toList(),
-                onChanged: (id) {
-                  if (id == null) return;
-                  _runAction(() async {
-                    await _services.selectLanguage(id);
-                    await _refreshLanguages();
-                  });
-                },
+                    ),
+                    SizedBox(height: 16 * scale),
+                  ],
+                ),
               ),
-              const Divider(color: _edge),
-              _settingAction(
-                Icons.download_outlined,
-                _t('downloadArchive'),
-                () => _runAction(_services.openArchiveDirectory),
-              ),
-              _settingAction(
-                Icons.archive_outlined,
-                _t('installArchive'),
-                () => _runAction(() async {
-                  await _services.installArchive();
-                  await _refreshLanguages();
-                }),
-              ),
-              _settingAction(
-                Icons.delete_outline,
-                _t('removeArchive'),
-                _showRemoveArchive,
-              ),
-              _settingAction(Icons.info_outline, _t('about'), _showAbout),
             ],
           ),
         ),
-        const Divider(color: _edge),
-        TextButton.icon(
-          onPressed: () => _runAction(_services.openRepository),
-          icon: const Icon(Icons.link),
-          label: Text(_t('repository')),
-        ),
-        SizedBox(height: 16 * scale),
       ],
     ),
   );
@@ -760,6 +885,7 @@ class _LexiconHomeState extends State<LexiconHome> {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(_t('removeArchive')),
         content: removable.isEmpty
             ? Text(_t('noArchives'))
@@ -774,6 +900,7 @@ class _LexiconHomeState extends State<LexiconHome> {
                             final confirmed = await showDialog<bool>(
                               context: dialogContext,
                               builder: (confirmationContext) => AlertDialog(
+                                scrollable: true,
                                 title: Text(_t('switchEnglish')),
                                 content: Text(_t('switchEnglishBody')),
                                 actions: [
@@ -821,6 +948,9 @@ class _LexiconHomeState extends State<LexiconHome> {
     );
   }
 }
+
+double _fitScale(double widthScale, double height, double designHeight) =>
+    (height / designHeight).clamp(.44, widthScale);
 
 TextStyle _heading(double size, {double spacing = 0}) => TextStyle(
   color: _paper,
