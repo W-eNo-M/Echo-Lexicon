@@ -2,7 +2,7 @@
 
 Offline English–Dovahzul word lookup and rune transcription for Windows and Android. Russian and German packs include common spellings and inflected forms, not sentence translation. Unknown words display one `□` per letter. Unlisted capitalized names can be transcribed from Latin or Russian Cyrillic.
 
-The rune copy button and selection copy produce visible `U+E…` codes that can be pasted into reverse translation. On Windows, drag the title bar or use its system menu to move the one-third-width window left, center, or right.
+The rune copy button and selection copy produce visible `U+E…` codes. Pasting them into a translation field displays rune characters while the clipboard keeps the codes. On Windows, drag the title bar or use its system menu to move the one-third-width window left, center, or right.
 
 | Location | Contents |
 | --- | --- |

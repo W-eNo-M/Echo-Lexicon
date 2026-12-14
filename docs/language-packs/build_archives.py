@@ -222,6 +222,59 @@ EXTRA = {
               'welcome': 'willkommen', 'victory': 'Sieg', 'quest': 'Aufgabe',
               'sword': 'Schwert', 'shield': 'Schild', 'castle': 'Burg', 'village': 'Dorf'},
 }
+CONJUNCTIONS = {
+    'ru-RU': {
+        'while': 'пока', 'over': 'над', 'across': 'через', 'along': 'вдоль',
+        'below': 'внизу', 'through': 'через', 'at': 'у', 'as': 'как',
+        'but': 'но', 'because': 'потому', 'during': 'во', 'into': 'в',
+        'onto': 'на', 'upon': 'на', 'toward': 'к', 'under': 'под',
+        'until': 'до', 'unless': 'если', 'without': 'без', 'within': 'в',
+        'than': 'чем', 'then': 'тогда', 'so': 'так', 'if': 'если',
+        'although': 'хотя', 'though': 'хотя', 'since': 'с', 'when': 'когда',
+        'where': 'где', 'who': 'кто', 'which': 'который', 'these': 'эти',
+        'those': 'те', 'one': 'один', 'all': 'всё', 'some': 'некоторые',
+        'any': 'любой', 'each': 'каждый', 'every': 'каждый', 'both': 'оба',
+        'either': 'либо', 'neither': 'ни', 'appear': 'казаться',
+        'seem': 'казаться', 'self': 'себя', 'like': 'похоже',
+        'this': 'это', 'that': 'что', 'way': 'образ', 'alive': 'оживал',
+        'revive': 'оживал', 'make': 'заставлять', 'a': 'один',
+    },
+    'de-DE': {
+        'while': 'während', 'over': 'über', 'across': 'über',
+        'along': 'entlang', 'below': 'darunter', 'through': 'durch',
+        'at': 'an', 'as': 'als', 'but': 'aber', 'because': 'weil',
+        'during': 'während', 'into': 'in', 'onto': 'auf', 'upon': 'auf',
+        'toward': 'zu', 'under': 'unter', 'until': 'bis',
+        'unless': 'wenn', 'without': 'ohne', 'within': 'in',
+        'than': 'als', 'then': 'dann', 'so': 'so', 'if': 'wenn',
+        'although': 'obwohl', 'though': 'obwohl', 'since': 'seit',
+        'when': 'wann', 'where': 'wo', 'who': 'wer', 'which': 'welche',
+        'these': 'diese', 'those': 'jene', 'one': 'eins', 'all': 'alle',
+        'some': 'einige', 'any': 'irgendwas', 'each': 'jeder',
+        'every': 'jeder', 'both': 'beide', 'either': 'entweder',
+        'neither': 'weder', 'appear': 'erscheinen', 'seem': 'scheinen',
+        'self': 'sich', 'like': 'wie', 'this': 'dieser', 'that': 'das',
+        'way': 'art', 'alive': 'lebendig', 'revive': 'erwachen',
+        'make': 'machen', 'it': 'es', 'to': 'zum', 'her': 'ihre',
+        'close': 'schloss', 'stream': 'strömen',
+    },
+}
+CONJUNCTION_FORMS = {
+    'ru-RU': {
+        'and': 'а', 'but': 'а', 'with': 'со', 'along': 'по',
+        'through': 'по', 'like': 'похоже', 'which': 'которые',
+        'that': 'что', 'those': 'тех', 'this': 'этот',
+        'one': 'одно', 'make': 'заставляют', 'seem': 'казаться',
+        'somehow': 'каким-то', 'way': 'образом', 'revive': 'оживал', 'self': 'себе',
+        'her': 'своей', 'their': 'свои', 'his': 'свой',
+    },
+    'de-DE': {
+        'at': 'an', 'this': 'dieser dieser', 'through': 'durch',
+        'appear': 'erscheinen', 'it': 'es', 'her': 'ihre',
+        'self': 'sich', 'like': 'wie', 'to': 'zum',
+        'close': 'schloss', 'stream': 'strömen',
+    },
+}
 PARAGRAPH_WORDS = {
     'ru-RU': {
         'morning': 'утро', 'slow': 'медленный', 'rise': 'подниматься', 'quiet': 'тихий',
@@ -230,7 +283,7 @@ PARAGRAPH_WORDS = {
         'below': 'внизу', 'sing': 'петь', 'cheerful': 'весёлый', 'tree': 'дерево',
         'melody': 'мелодия', 'drift': 'плыть', 'cool': 'прохладный', 'fresh': 'свежий',
         'air': 'воздух', 'breeze': 'ветерок', 'move': 'двигаться', 'empty': 'пустой',
-        'rustle': 'шелестеть', 'leaf': 'лист', 'walkway': 'тротуар', 'open': 'открывать',
+        'rustle': 'шелестеть', 'leaf': 'лист', 'path': 'тропа', 'open': 'открывать',
         'window': 'окно', 'let': 'позволять', 'fill': 'наполнять', 'home': 'жилище',
         'pour': 'наливать', 'hot': 'горячий', 'cup': 'чашка', 'coffee': 'кофе',
         'prepare': 'готовиться', 'unlock': 'отпирать', 'door': 'дверь', 'shop': 'лавка',
@@ -248,7 +301,7 @@ PARAGRAPH_WORDS = {
         'below': 'darunter', 'sing': 'singen', 'cheerful': 'fröhlich', 'tree': 'Baum',
         'melody': 'Melodie', 'drift': 'treiben', 'cool': 'kühl', 'fresh': 'frisch',
         'air': 'Luft', 'breeze': 'Brise', 'move': 'bewegen', 'empty': 'leer',
-        'rustle': 'rascheln', 'leaf': 'Blatt', 'walkway': 'Bürgersteig', 'open': 'öffnen',
+        'rustle': 'rascheln', 'leaf': 'Blatt', 'path': 'Pfad', 'open': 'öffnen',
         'window': 'Fenster', 'let': 'lassen', 'fill': 'füllen', 'home': 'Heim',
         'pour': 'gießen', 'hot': 'heiß', 'cup': 'Tasse', 'coffee': 'Kaffee',
         'prepare': 'vorbereiten', 'unlock': 'aufschließen', 'door': 'Tür', 'shop': 'Laden',
@@ -268,7 +321,7 @@ PARAGRAPH_FORMS = {
         'street': 'улицы улицам', 'bird': 'птицы', 'sing': 'пели', 'cheerful': 'весело',
         'tree': 'деревьях', 'melody': 'мелодии', 'drift': 'плыли', 'cool': 'прохладном',
         'fresh': 'свежем', 'air': 'воздухе', 'move': 'гулял', 'empty': 'пустым',
-        'rustle': 'шелестел', 'leaf': 'листьями', 'walkway': 'тротуаров',
+        'rustle': 'шелестел', 'leaf': 'листьями', 'path': 'тротуаров тротуарам',
         'open': 'открыла', 'let': 'впуская', 'pour': 'налила', 'hot': 'горячую',
         'cup': 'чашку', 'prepare': 'готовясь', 'new': 'новому', 'unlock': 'отпер',
         'small': 'маленькой', 'shop': 'лавки', 'child': 'дети', 'gather': 'собирали',
@@ -285,7 +338,8 @@ PARAGRAPH_FORMS = {
         'sing': 'sangen', 'tree': 'bäumen baeumen', 'melody': 'melodien', 'drift': 'zogen',
         'cool': 'kühle kuehle', 'fresh': 'frische', 'gentle': 'leichte',
         'empty': 'leeren', 'move': 'wehte', 'leaf': 'blätter blaetter',
-        'rustle': 'raschelte', 'open': 'öffnete oeffnete', 'let': 'ließ liess',
+        'rustle': 'raschelte', 'path': 'bürgersteige buergersteige',
+        'open': 'öffnete oeffnete', 'let': 'ließ liess',
         'air': 'morgenluft', 'pour': 'goss', 'hot': 'heiße heisse', 'new': 'neuen',
         'prepare': 'vorbereitete', 'small': 'kleinen', 'shop': 'ladens', 'child': 'kinder',
         'gather': 'sammelten', 'familiar': 'vertrauten', 'sound': 'geräuschen geraeuschen',
@@ -323,10 +377,19 @@ def payload(value):
 
 def write_archive(locale, keys):
     ui = {key: UI[locale][key] for key in keys}
-    words = WORDS[locale] | EXTRA[locale] | PARAGRAPH_WORDS[locale]
+    words = (
+        WORDS[locale]
+        | EXTRA[locale]
+        | CONJUNCTIONS[locale]
+        | PARAGRAPH_WORDS[locale]
+    )
     from_english = dict(words)
     to_english = reverse(words)
-    for english, variants in [*ALIASES[locale].items(), *PARAGRAPH_FORMS[locale].items()]:
+    for english, variants in [
+        *ALIASES[locale].items(),
+        *CONJUNCTION_FORMS[locale].items(),
+        *PARAGRAPH_FORMS[locale].items(),
+    ]:
         for variant in variants.split():
             to_english.setdefault(variant, english)
     files = {
@@ -339,7 +402,7 @@ def write_archive(locale, keys):
     manifest = {
         'languageId': locale,
         'displayName': display,
-        'packageVersion': '1.2.0',
+        'packageVersion': '1.3.0',
         'schemaVersion': 1,
         'minEngineVersion': ENGINE_VERSION,
         'maxEngineVersion': ENGINE_VERSION,

@@ -44,6 +44,25 @@ void main() {
           greaterThan(250),
           reason: entry.key,
         );
+        if (entry.key == 'en-US') {
+          expect(
+            engine.transcribeEnglish(
+              'and while over across along below through with at as but because of in on to from for the those their it one',
+            ),
+            isNot(contains('□')),
+          );
+        } else {
+          expect(
+            pack!.lookupSystemWord(entry.key == 'ru-RU' ? 'пока' : 'während'),
+            'while',
+          );
+          expect(
+            pack.lookupSystemWord(
+              entry.key == 'ru-RU' ? 'каким-то' : 'bürgersteige',
+            ),
+            entry.key == 'ru-RU' ? 'somehow' : 'path',
+          );
+        }
       }
     },
   );

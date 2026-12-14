@@ -64,6 +64,7 @@ class _LexiconHomeState extends State<LexiconHome> {
   String? _previousSource;
   String? _previousReverse;
   String? _previousTranscription;
+  bool _normalizingCodes = false;
 
   LexiconServices get _services => widget.services;
 
@@ -76,7 +77,9 @@ class _LexiconHomeState extends State<LexiconHome> {
   void initState() {
     super.initState();
     _source.addListener(_updateSource);
+    _transcription.addListener(_normalizeTranscriptionCodes);
     _transcription.addListener(_updateRunes);
+    _reverse.addListener(_normalizeReverseCodes);
     _reverse.addListener(_updateReverse);
     _initialize();
   }
@@ -100,6 +103,42 @@ class _LexiconHomeState extends State<LexiconHome> {
     } catch (error) {
       _showError(error);
     }
+  }
+
+  void _normalizeReverseCodes() => _normalizeCodes(_reverse);
+
+  void _normalizeTranscriptionCodes() =>
+      _normalizeCodes(_transcription, decodeCodes: true);
+
+  void _normalizeCodes(
+    TextEditingController controller, {
+    bool decodeCodes = false,
+  }) {
+    if (_normalizingCodes) return;
+    final original = controller.text;
+    final normalized = decodeCodes
+        ? RuneCodec.transcriptionFromCodes(original)
+        : RuneCodec.fromClipboardCodes(original);
+    if (normalized == original) return;
+    final selection = controller.selection;
+    _normalizingCodes = true;
+    controller.value = controller.value.copyWith(
+      text: normalized,
+      selection: TextSelection(
+        baseOffset: RuneCodec.normalizedOffset(
+          original,
+          selection.baseOffset,
+          decodeCodes: decodeCodes,
+        ),
+        extentOffset: RuneCodec.normalizedOffset(
+          original,
+          selection.extentOffset,
+          decodeCodes: decodeCodes,
+        ),
+      ),
+      composing: TextRange.empty,
+    );
+    _normalizingCodes = false;
   }
 
   void _updateSource({bool force = false}) {

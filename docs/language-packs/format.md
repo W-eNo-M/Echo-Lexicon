@@ -22,7 +22,9 @@ An archive is a ZIP of exactly four root-level UTF-8 files: `manifest.json`, `ui
 }
 ```
 
-The three data files are nonempty JSON objects with string keys and values. `ui.json` maps application UI keys to localized labels; missing keys fall back to bundled English. Translation files map lowercase individual words to their equivalents. `to_english.json` can include spelling variants and inflected forms with the same English lookup value. Translations preserve spaces, punctuation, and line breaks. Unknown words show one `□` per letter; unlisted capitalized names use transcription where supported. These finite tables do not provide sentence translation.
+The three data files are nonempty JSON objects with string keys and values. `ui.json` maps application UI keys to localized labels; missing keys fall back to bundled English. Translation files map lowercase individual words to their equivalents. `to_english.json` can include conjunctions, spelling variants, and inflected forms with the same English lookup value. Translations preserve spaces, punctuation, and line breaks. Unknown words show one `□` per letter; unlisted capitalized names use transcription where supported. These finite tables do not provide sentence translation.
+
+The rune copy button and selection copy place visible `U+E000`–`U+E021` codes on the clipboard. Pasting those codes into a translation field converts them to rune characters in the field; the clipboard text is unchanged.
 
 To update an installed archive, select its newer ZIP in **Install Language Archive**. The app validates it before replacement and retains the selected language; equal or older versions are not installed over it.
 

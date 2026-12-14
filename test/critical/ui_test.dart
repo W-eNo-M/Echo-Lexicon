@@ -88,14 +88,42 @@ void main() {
       );
       await tester.enterText(find.byKey(const Key('transcriptionField')), 'Ж');
       await tester.pumpAndSettle();
-      expect(find.text('□'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('transcriptionField')),
+          matching: find.text('□'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('runeResult')),
+          matching: find.text('□'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('dragon'), findsOneWidget);
       await tester.tap(find.byKey(const Key('pageIndicator1')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('reverseInput')), findsOneWidget);
-      await tester.enterText(find.byKey(const Key('reverseInput')), '\uE004');
+      final reverseField = find.byKey(const Key('reverseInput'));
+      expect(reverseField, findsOneWidget);
+      await Clipboard.setData(
+        const ClipboardData(text: 'U+E004U+E013U+E01DU+E000U+E00A'),
+      );
+      await tester.tap(reverseField);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
       await tester.pump(const Duration(milliseconds: 150));
       await tester.pumpAndSettle();
+      final reverseEditable = tester.widget<EditableText>(
+        find.descendant(of: reverseField, matching: find.byType(EditableText)),
+      );
+      expect(reverseEditable.controller.text, '\uE004\uE013\uE01D\uE000\uE00A');
+      expect(
+        (await Clipboard.getData(Clipboard.kTextPlain))?.text,
+        'U+E004U+E013U+E01DU+E000U+E00A',
+      );
       expect(find.text('dragon'), findsOneWidget);
       await tester.tap(find.byKey(const Key('homeButton')));
       await tester.pumpAndSettle();
