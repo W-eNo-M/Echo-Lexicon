@@ -1,18 +1,55 @@
 # Echo Lexicon
 
-Offline English–Dovahzul word lookup and rune transcription for Windows and Android. Russian and German packs include common spellings and inflected forms, not sentence translation. Unknown words display one `□` per letter. Unlisted capitalized names can be transcribed from Latin or Russian Cyrillic.
+Автономное приложение для Windows и Android: перевод между выбранным языком системы, английским и языком фокуса Dovahzul. Текущая версия — **1.1.0-alpha.1**.
 
-The rune copy button and selection copy produce visible `U+E…` codes. Pasting them into a translation field displays rune characters while the clipboard keeps the codes. On Windows, drag the title bar or use its system menu to move the one-third-width window left, center, or right.
+## Возможности
 
-| Location | Contents |
+- Прямой перевод: язык системы → английский → Dovahzul → транскрипция → руны PUA.
+- Обратный перевод: транскрипция или PUA → Dovahzul → английский → язык системы.
+- Редактируемое поле транскрипции; руны обновляются сразу после правки.
+- Копирование исходного текста, транскрипции, кодов рун и результата.
+- Вставка скопированных кодов `U+E…` отображается рунами; буфер обмена сохраняет именно коды.
+- Языковые архивы системы устанавливаются вручную из ZIP через системный диалог.
+- Постоянный English по умолчанию; другой язык выбирается только вручную.
+
+## Платформы
+
+- Windows: окно занимает одну треть доступной ширины монитора и полную высоту рабочей области. Его можно перемещать влево, в центр или вправо перетаскиванием заголовка либо через системное меню.
+- Android: полноэкранный режим.
+
+## Ограничения
+
+- Dovahzul — единственный реализованный язык фокуса. Falmer, Daedric и Dwemer помечены как `Soon`.
+- Словарь является пословным, а не переводчиком предложений. Неизвестные слова показываются как `□` по одному символу на каждую букву.
+- Неизвестные имена с заглавной буквы переводятся транскрипцией, где это поддерживается.
+- Архивы `ru-RU.zip` и `de-DE.zip` содержат конечный список слов, включая часто встречающиеся формы и союзы; полное покрытие языка не заявлено.
+- Экспорт изображений рун не реализован.
+
+## Структура
+
+| Путь | Содержимое |
 | --- | --- |
-| `lib/`, `android/`, `windows/` | Application source |
-| `assets/ui/`, `assets/references/` | Interface artwork and original mockups |
-| `docs/requirements/` | Application specification |
-| `docs/sources/` | Dovahzul reference PDF and original icon archive |
-| `language_packs/` | Optional System Language ZIPs |
-| `packaging/` | Windows installer definition |
+| `lib/`, `android/`, `windows/` | Исходный код приложения |
+| `assets/ui/`, `assets/references/` | Оформление и исходные макеты |
+| `docs/requirements/` | Спецификация приложения |
+| `docs/sources/` | PDF-словарь Dovahzul и исходный архив иконок |
+| `language_packs/` | ZIP-архивы языков системы |
+| `packaging/` | Определение установщика Windows |
 
-Use Flutter 3.50.2: `flutter pub get`, `flutter analyze`, `flutter test test/critical`. To build, use `flutter build windows --release` or `flutter build apk --release`.
+## Сборка и проверка
 
-Public downloads are on the `release` branch. `development` and `working` are local branches; GitHub does not support private branches in a public repository. To collaborate privately, use a separate private remote. The public branch intentionally includes source, so changes published there are visible regardless of the original branch.
+Требуется Flutter 3.50.2.
+
+```sh
+flutter pub get
+flutter analyze
+flutter test test/critical
+flutter build windows --release
+flutter build apk --release
+```
+
+## Релизы
+
+Публичные установщики находятся в ветке `release` репозитория <https://github.com/W-eNo-M/Echo-Lexicon>: `installers/Echo-Lexicon-Windows-x64-Setup.exe` и `installers/Echo-Lexicon-Android.apk`. Контрольные суммы — в `installers/SHA256SUMS.txt`.
+
+Ветки `main`, `development` и `working` предназначены для разработки и также доступны в приватном репозитории <https://github.com/W-eNo-M/Echo-Lexicon-Private>. Публичная ветка содержит исходный код, поэтому всё, что в ней опубликовано, видно всем.
