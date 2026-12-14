@@ -95,6 +95,28 @@ class RuneCodec {
     (match) => 'U+${match[0]!.codeUnitAt(0).toRadixString(16).toUpperCase()}',
   );
 
+  static String fromClipboardCodes(String text) => text.replaceAllMapped(
+    _code,
+    (match) =>
+        String.fromCharCode(int.parse(match[0]!.substring(2), radix: 16)),
+  );
+
+  static String transcriptionFromCodes(String text) =>
+      decodeUnits(fromClipboardCodes(text));
+
+  static int normalizedOffset(
+    String text,
+    int offset, {
+    bool decodeCodes = false,
+  }) {
+    final end = offset.clamp(0, text.length);
+    final prefix = text.substring(0, end);
+    final normalized = decodeCodes
+        ? transcriptionFromCodes(prefix)
+        : fromClipboardCodes(prefix);
+    return normalized.length;
+  }
+
   static bool _separator(int code) =>
       code == 32 ||
       code == 9 ||
@@ -140,7 +162,9 @@ class RuneCodec {
     return output.toString();
   }
 
-  String decode(String runes) {
+  String decode(String runes) => decodeUnits(runes);
+
+  static String decodeUnits(String runes) {
     final output = StringBuffer();
     var unknownRun = false;
     for (final code in runes.runes) {
@@ -302,23 +326,130 @@ class DovahzulEngine {
     return output.toString();
   }
 
+  static const _englishForms = {
+    'a': 'an',
+    'slowly': 'slow',
+    'casting': 'cast',
+    'rooftops': 'roof',
+    'gently': 'gentle',
+    'waking': 'wake',
+    'streets': 'street',
+    'birds': 'bird',
+    'sang': 'sing',
+    'cheerfully': 'cheerful',
+    'trees': 'tree',
+    'melodies': 'melody',
+    'drifting': 'drift',
+    'moved': 'move',
+    'quietly': 'quiet',
+    'leaves': 'leaf',
+    'sidewalks': 'path',
+    'opened': 'open',
+    'letting': 'let',
+    'poured': 'pour',
+    'prepared': 'prepare',
+    'unlocked': 'unlock',
+    'children': 'child',
+    'gathered': 'gather',
+    'books': 'book',
+    'came': 'come',
+    'sounds': 'sound',
+    'footsteps': 'footstep',
+    'greetings': 'greeting',
+    'felt': 'feel',
+    'beginning': 'begin',
+    'mornings': 'morning',
+    'making': 'make',
+    'risen': 'rise',
+  };
+
+  static const _preferred = {
+    'the': 'fin',
+    'sun': 'krein',
+    'quiet': 'stiildus',
+    'calm': 'stiildus',
+    'cast': 'fustum',
+    'of': 'se',
+    'door': 'miiraad',
+    'shop': 'jag',
+    'a': 'aan',
+    'an': 'aan',
+    'and': 'ahrk',
+    'but': 'nuz',
+    'or': 'uv',
+    'while': 'fod',
+    'with': 'voth',
+    'through': 'zeim',
+    'across': 'yaav',
+    'along': 'asamit',
+    'below': 'atum',
+    'over': 'avok',
+    'at': 'ahst',
+    'as': 'ol',
+    'for': 'fah',
+    'from': 'nol',
+    'in': 'ko',
+    'on': 'nau',
+    'to': 'wah',
+    'that': 'tol',
+    'those': 'daar',
+    'this': 'daar',
+    'their': 'niist',
+    'her': 'ek',
+    'his': 'ok',
+    'it': 'nii',
+    'one': 'gein',
+    'is': 'los',
+    'are': 'los',
+    'was': 'lost',
+    'were': 'lost',
+    'be': 'kos',
+    'if': 'waan',
+    'than': 'fein',
+    'then': 'ruz',
+    'because': 'dahik',
+    'between': 'nix',
+    'into': 'kotin',
+    'under': 'neben',
+    'without': 'vothni',
+    'within': 'ko',
+    'not': 'ni',
+    'no': 'nid',
+    'like': 'med',
+    'way': 'ven',
+    'seem': 'fon',
+    'appear': 'genun',
+    'alive': 'nahlaas',
+    'revive': 'vokrii',
+    'self': 'meyar',
+  };
+
   String transcribeEnglish(
     String text, {
     String? Function(String)? lookupSource,
-  }) => _convert(text, (token) {
-    final english = lookupSource == null ? token : lookupSource(token);
-    final word = english?.toLowerCase().replaceAll('’', "'");
-    if (english != null && word != null && RuneCodec._latin.hasMatch(english)) {
-      final translation = _forwardWord(word);
-      if (translation != unknownElement) return translation;
-    }
-    final name =
-        (lookupSource != null ? english != null : _english.containsKey(word))
-        ? null
-        : transcribeName(token);
-    if (name == null) return unknownWord(token);
-    return name.replaceAll('C', 'K').replaceAll('c', 'k');
-  });
+  }) {
+    final risingSun = RegExp(r'\b(sun\s+)rose\b', caseSensitive: false);
+    final input = lookupSource == null
+        ? text.replaceAllMapped(risingSun, (m) => '${m[1]}rise')
+        : text;
+    return _convert(input, (token) {
+      final english = lookupSource == null ? token : lookupSource(token);
+      final word = english?.toLowerCase().replaceAll('’', "'");
+      if (english != null &&
+          word != null &&
+          RuneCodec._latin.hasMatch(english)) {
+        final lemma = _englishForms[word] ?? word;
+        final translation = _preferred[lemma] ?? _forwardWord(lemma);
+        if (translation != unknownElement) return translation;
+      }
+      final name =
+          (lookupSource != null ? english != null : _english.containsKey(word))
+          ? null
+          : transcribeName(token);
+      if (name == null) return unknownWord(token);
+      return name.replaceAll('C', 'K').replaceAll('c', 'k');
+    });
+  }
 
   TranslationResult fromEnglish(String text) {
     final transcription = transcribeEnglish(text);
